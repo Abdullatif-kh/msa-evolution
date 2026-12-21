@@ -56,6 +56,15 @@ Every level shows its star rule while you play, and the finish card explains the
 - **The visual identity** follows my other project, Quanta: black surfaces, thin rings, Inter and Geist Mono.
 - **Everything loads once at the start** (fonts, textures, Three.js) and is cached by a service worker for offline play.
 
+## The course report
+
+The game grew out of a course project for *CCS 3302, Algorithms and Complexity* at the Islamic University of Madinah. The report describes the algorithm in my own words, traces the worked example by hand, proposes a hybrid progressive-plus-genetic start, and analyses the complexity. Names and personal details have been removed.
+
+- [Report (PDF)](report/MSA-Genetic-Algorithm-Report.pdf)
+- [Report (Word, editable)](report/MSA-Genetic-Algorithm-Report.docx)
+
+The report and the game explain the same paper, so the credit above applies to both.
+
 ## Complexity analysis
 
 With N sequences, alignment length L, population P and G generations, scoring is the expensive step: **O(P · N² · L)** per generation.
