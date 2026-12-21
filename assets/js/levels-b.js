@@ -328,7 +328,7 @@ export const L8 = {
       cube.position.set(w / 2 + cs / 2 + 1.2, cs / 2, 0);
       const xr = w / 2 + (st.hybrid ? cs * 2 + 1.2 : 0) + 0.8;
       const top = Math.max(h, st.hybrid ? cs : 0, depth * 0.45) + 1;
-      S.frame({ x0: -w / 2 - 0.8 - depth * 0.25, x1: xr + depth * 0.25, y0: -0.2, y1: top }, { padTop: 0.12, padBottom: 0.02 });
+      S.frame({ x0: -w / 2 - 0.8 - depth * 0.25 - (S.camera.aspect < 1.15 ? 0 : (w + xr) * 0.2), x1: xr + depth * 0.25, y0: -0.2, y1: top }, { padTop: 0.12, padBottom: 0.02 });
       S.yawT = -0.55 / Math.max(1, (xr + w / 2) / 6); S.pitchT = 0.28; S.userMoved = true;
       g.hudValue(0, fmtN(total()));
       g.hudValue(1, fmtN(perGen()));

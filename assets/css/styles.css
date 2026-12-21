@@ -197,3 +197,6 @@ textarea:focus { outline: 2px solid var(--blue); }
 .aln div { display: flex; }
 .aln i { font: 500 14px/22px var(--mono); font-style: normal; width: 18px; text-align: center; color: var(--fg); }
 .aln i.g { color: var(--amber); } .aln i.m { color: var(--green); }
+
+/* numbers keep their sign on the left in right-to-left text: +13, not 13+ */
+.hud .stat strong, .goal b, .pill { direction: ltr; unicode-bidi: isolate; }
