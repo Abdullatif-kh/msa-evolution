@@ -18,3 +18,6 @@ export function setLang(lang) {
 // Numbers and sequences always read left to right, even inside Arabic text.
 export const ltr = (s) => `<bdi dir="ltr">${s}</bdi>`;
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// A bilingual span for text built in JavaScript: it can be swapped later without rebuilding the page.
+export const bi = (en, ar) => `<span data-en="${esc(en)}" data-ar="${esc(ar)}">${state.lang === "ar" ? ar : en}</span>`;
+export const applyLang = (root = document) => root.querySelectorAll("[data-en]").forEach((el) => (el.innerHTML = el.dataset[state.lang]));
