@@ -43,8 +43,9 @@ export class Game {
     this.onExit && this.onExit();
   }
   unlocked(i) { return this.unlockAll || i === 0 || !!this.save[this.levels[i - 1].id]; }
-  async run(i) {
+  async run(i, { replay = false } = {}) {
     const my = ++this.token;
+    this.replay = replay;
     this.i = i;
     this.stage.reset();
     this.hints = 0;
@@ -172,7 +173,7 @@ export class Game {
   }
   // The "watch" part can be skipped; the code after it must build its own scene.
   async watch(fn) {
-    try { await fn(); } catch (e) { if (e !== SKIP) throw e; }
+    try { if (!this.replay) await fn(); } catch (e) { if (e !== SKIP) throw e; }
     this.stage.reset();
     this.clearUi();
   }
@@ -206,7 +207,8 @@ export class Game {
   // One simple rule per level: a number you can see (moves, wrong picks, score) and two thresholds.
   // It is shown while you play and explained again on the finish card.
   starText(n, th, unit, high) {
-    const en = high ? `${unit[0]} ${th} or more` : th === 0 ? `no ${unit[0]}` : `${th} ${unit[0]} or fewer`;
+    const u = th === 1 ? unit[0].replace(/s\b/, "") : unit[0];
+    const en = high ? `${unit[0]} ${th} or more` : th === 0 ? `no ${unit[0]}` : `${th} ${u} or fewer`;
     const ar = high ? `${unit[1]} ${th} أو أكثر` : th === 0 ? `بدون ${unit[1]}` : `${th} ${unit[1]} أو أقل`;
     return [en, ar];
   }
@@ -218,7 +220,7 @@ export class Game {
   rate(v, [t3, t2], unit, { high = false } = {}) {
     const ok = (x, th) => (high ? x >= th : x <= th);
     const n = ok(v, t3) ? 3 : ok(v, t2) ? 2 : 1;
-    const val = high ? [`${unit[0]} ${v}`, `${unit[1]} ${v}`] : v === 0 ? [`no ${unit[0]}`, `بدون ${unit[1]}`] : [`${v} ${unit[0]}`, `${v} ${unit[1]}`];
+    const val = high ? [`${unit[0]} ${v}`, `${unit[1]} ${v}`] : v === 0 ? [`no ${unit[0]}`, `بدون ${unit[1]}`] : [`${v} ${v === 1 ? unit[0].replace(/s\b/, "") : unit[0]}`, `${v} ${unit[1]}`];
     const need = this.starText(0, n === 1 ? t2 : t3, unit, high);
     this.why = n === 3
       ? [`You got <b>3 stars</b>: ${val[0]}.`, `حصلت على <b>3 نجوم</b>: ${val[1]}.`]
@@ -255,7 +257,7 @@ export class Game {
         <button class="btn ghost" data-again>${t("Play again", "أعد المحاولة")}</button>
       </div></div>`;
     w.querySelector("[data-go]").onclick = () => (last ? this.close() : this.run(this.i + 1));
-    w.querySelector("[data-again]").onclick = () => this.run(this.i);
+    w.querySelector("[data-again]").onclick = () => this.run(this.i, { replay: true });
     w.querySelector("[data-go]").focus({ preventScroll: true });
     this.drawProg();
   }
