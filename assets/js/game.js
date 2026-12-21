@@ -98,10 +98,24 @@ export class Game {
     };
     this.langBtn = mk("lang", "", () => setLang(state.lang === "ar" ? "en" : "ar"), "Language");
     mk("", "\u21BA", () => this.stage.resetView(), "Reset view");
+    // restart the whole game: two taps, so the stars are never erased by accident
+    this.restartBtn = mk("wide", "", () => {
+      if (!this._rs) {
+        this._rs = setTimeout(() => { this._rs = 0; this.paintRestart(); }, 3500);
+        this.restartBtn.textContent = state.lang === "ar" ? "اضغط مرة أخرى للتأكيد" : "Tap again to confirm";
+        return;
+      }
+      clearTimeout(this._rs); this._rs = 0;
+      this.paintRestart();
+      this.restart();
+    }, "Restart the game");
+    this.paintRestart();
     mk("", "\u2715", () => this.close(), "Close");
     this.langBtn.textContent = state.lang === "ar" ? "EN" : "\u0639";
   }
+  paintRestart() { this.restartBtn.textContent = state.lang === "ar" ? "ابدأ اللعبة من جديد" : "Restart game"; }
   relang() {
+    this.paintRestart();
     this.langBtn.textContent = state.lang === "ar" ? "EN" : "\u0639";
     this.render();
     this.drawProg();
