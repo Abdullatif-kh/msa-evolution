@@ -41,6 +41,10 @@ The first lesson step of each level is performed *for* you (watch), the second i
 | ![Mutation](docs/07-mutation.webp) | ![Next generation](docs/08-next-generation.webp) |
 | ![Evolve it](docs/09-evolve.webp) | ![What it costs](docs/10-cost.webp) |
 
+### Stars
+
+Every level shows its star rule while you play, and the finish card explains the stars you got and what the next one needs. One measurable number per level: moves (levels 1, 4, 8), fitness reached (2), wrong picks (3, 5, 6) or generations the run sat stuck before you stopped it (7). Hints are free.
+
 ### Design choices
 
 - **Colour carries one meaning each**: blue guides and selects, green is good, amber is a gap, red is bad.

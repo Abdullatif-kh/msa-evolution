@@ -14,7 +14,7 @@ export class Game {
     this.levels = levels;
     this.onExit = onExit;
     this.root = $("#game");
-    this.el = { prog: $("#prog"), mode: $("#d-mode"), title: $("#d-title"), text: $("#d-text"), goal: $("#d-goal"), ctl: $("#d-ctl"), act: $("#d-act"), dock: $("#dock"), hud: $("#hud"), tools: $("#tools"), labels: $("#labels") };
+    this.el = { prog: $("#prog"), mode: $("#d-mode"), title: $("#d-title"), text: $("#d-text"), goal: $("#d-goal"), rule: $("#d-rule"), ctl: $("#d-ctl"), act: $("#d-act"), dock: $("#dock"), hud: $("#hud"), tools: $("#tools"), labels: $("#labels"), win: $("#win") };
     this.save = JSON.parse(localStorage.getItem(STORE) || "{}");
     this.unlockAll = new URLSearchParams(location.search).has("unlock");
     this.token = 0;
@@ -36,6 +36,8 @@ export class Game {
   close() {
     this.token++;
     this.root.hidden = true;
+    this.root.classList.remove("won");
+    this.el.win.hidden = true;
     document.body.style.overflow = "";
     this.stage.stop();
     this.onExit && this.onExit();
@@ -48,6 +50,8 @@ export class Game {
     this.hints = 0;
     this.moves = 0;
     this.el.hud.removeAttribute("data-compact");
+    this.root.classList.remove("won");
+    this.el.win.hidden = true;
     this.clearUi();
     this.drawProg();
     this.stage.resize();
@@ -100,12 +104,13 @@ export class Game {
     this.langBtn.textContent = state.lang === "ar" ? "EN" : "\u0639";
     this.render();
     this.drawProg();
+    if (this.root.classList.contains("won") && this._winArgs) { this.why = this._whyKeep; this.win(...this._winArgs); }
     for (const el of [this.el.ctl, this.el.hud, this.el.labels]) applyLang(el);
     this.onLangHooks && this.onLangHooks.forEach((f) => f());
   }
   // ---------- dock ----------
   clearUi() {
-    this.d = { mode: "watch", title: ["", ""], text: ["", ""], actions: [], goal: null, cls: "" };
+    this.d = { mode: "watch", title: ["", ""], text: ["", ""], actions: [], goal: null, rule: null, cls: "" };
     this.el.ctl.innerHTML = "";
     this.el.hud.innerHTML = "";
     this.hudStats = null;
@@ -127,6 +132,10 @@ export class Game {
       e.goal.style.setProperty("--p", p * 100 + "%");
       e.goal.innerHTML = `<small><span>${t(...g.label)}</span><bdi>${g.fmt ? g.fmt(g.value) : g.value} / ${g.fmt ? g.fmt(g.target) : g.target}</bdi></small><i></i>`;
     } else e.goal.hidden = true;
+    if (d.rule) {
+      e.rule.hidden = false;
+      e.rule.innerHTML = d.rule.map((r) => `<div><b>${"\u2605".repeat(r.n)}</b><span>${t(...r.text)}</span></div>`).join("");
+    } else e.rule.hidden = true;
     e.act.innerHTML = "";
     for (const a of d.actions) {
       if (a.stars != null) {
@@ -151,10 +160,12 @@ export class Game {
     this.set({ mode: o.mode || "watch", title, text, cls: o.cls || "" });
     if (!o.next) return;
     await new Promise((res, rej) => {
-      const acts = [{ label: o.last ? ["Start my turn", "ابدأ دورك"] : ["Next", "التالي"], kind: "primary", fn: () => res() }];
-      if (o.skip !== false) acts.unshift({ label: ["Skip to my turn", "تخطَّ إلى دورك"], fn: () => rej(SKIP) });
+      const acts = [{ label: o.last ? ["Start my turn", "ابدأ دورك"] : ["Next", "التالي"], kind: "primary next", fn: () => res() }];
+      if (o.skip !== false && !o.last) acts.unshift({ label: ["Skip to my turn", "تخطَّ إلى دورك"], kind: "ghost", fn: () => rej(SKIP) });
       this.set({ actions: acts });
       this.nextResolve = res;
+      const key = (e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight" || e.key === "ArrowLeft" && state.lang === "ar") { e.preventDefault(); res(); } };
+      this.keyFns.push(key);
     });
     if (my !== this.token) throw CANCEL;
     this.set({ actions: [] });
@@ -176,30 +187,76 @@ export class Game {
   goalValue(v) { if (this.d.goal) { this.d.goal.value = v; this.render(); } }
   actions(list) { this.set({ actions: list }); }
   controls(html) { this.el.ctl.innerHTML = html; applyLang(this.el.ctl); return this.el.ctl; }
-  hint(fn, { delay = 25000 } = {}) {
+  // A hint chip appears after a short while and can be pressed again for a fresh suggestion.
+  hint(fn, { delay = 8000 } = {}) {
     clearTimeout(this._h);
-    const show = () => {
+    const my = this.token;
+    this.showHint = () => {
+      if (this.el.ctl.querySelector(".hint")) return;
       const b = document.createElement("button");
-      b.className = "chip";
-      b.innerHTML = bi("Hint", "تلميح");
-      b.onclick = () => { this.hints++; b.remove(); fn(); };
+      b.className = "chip hint";
+      b.innerHTML = `<span aria-hidden="true">\u{1F4A1}</span> ${bi("Hint", "تلميح")}`;
+      let used = false;
+      b.onclick = () => { if (!used) { used = true; this.hints++; } fn(); };
       this.el.ctl.appendChild(b);
     };
-    const my = this.token;
-    this._h = setTimeout(() => my === this.token && show(), delay);
-    this.showHint = show;
+    this._h = setTimeout(() => my === this.token && this.showHint(), delay);
+  }
+  // ---------- stars ----------
+  // One simple rule per level: a number you can see (moves, wrong picks, score) and two thresholds.
+  // It is shown while you play and explained again on the finish card.
+  starText(n, th, unit, high) {
+    const en = high ? `${unit[0]} ${th} or more` : th === 0 ? `no ${unit[0]}` : `${th} ${unit[0]} or fewer`;
+    const ar = high ? `${unit[1]} ${th} أو أكثر` : th === 0 ? `بدون ${unit[1]}` : `${th} ${unit[1]} أو أقل`;
+    return [en, ar];
+  }
+  starRule([t3, t2], unit, { high = false } = {}) {
+    this.rating = { th: [t3, t2], unit, high };
+    this.set({ rule: [{ n: 3, text: this.starText(3, t3, unit, high) }, { n: 2, text: this.starText(2, t2, unit, high) }, { n: 1, text: ["Anything else, you still pass", "أي نتيجة أخرى تنجحك أيضاً"] }] });
+  }
+  // stars for a measured value, plus the sentence that explains them on the finish card
+  rate(v, [t3, t2], unit, { high = false } = {}) {
+    const ok = (x, th) => (high ? x >= th : x <= th);
+    const n = ok(v, t3) ? 3 : ok(v, t2) ? 2 : 1;
+    const val = high ? [`${unit[0]} ${v}`, `${unit[1]} ${v}`] : v === 0 ? [`no ${unit[0]}`, `بدون ${unit[1]}`] : [`${v} ${unit[0]}`, `${v} ${unit[1]}`];
+    const need = this.starText(0, n === 1 ? t2 : t3, unit, high);
+    this.why = n === 3
+      ? [`You got <b>3 stars</b>: ${val[0]}.`, `حصلت على <b>3 نجوم</b>: ${val[1]}.`]
+      : [`You got <b>${n} star${n > 1 ? "s" : ""}</b>: ${val[0]}. For ${n === 1 ? "2" : "3"} stars you need ${need[0]}.`, `حصلت على <b>${n === 1 ? "نجمة" : "نجمتين"}</b>: ${val[1]}. للحصول على ${n === 1 ? "نجمتين" : "3 نجوم"} تحتاج ${need[1]}.`];
+    return n;
   }
   // The finish: stars, a green dock, and the way on.
   win(stars, text) {
+    this._winArgs = [stars, text];
+    this._whyKeep = this.why;
     clearTimeout(this._h);
     const lv = this.levels[this.i];
     this.save[lv.id] = Math.max(this.save[lv.id] || 0, stars);
     localStorage.setItem(STORE, JSON.stringify(this.save));
     const last = this.i === this.levels.length - 1;
-    this.set({
-      mode: "done", cls: "good", text, goal: this.d.goal && { ...this.d.goal, value: this.d.goal.target },
-      actions: [{ stars }, ...(this.i < this.levels.length - 1 ? [{ label: ["Next level", "المستوى التالي"], kind: "primary", fn: () => this.run(this.i + 1) }] : [{ label: ["Finish", "إنهاء"], kind: "primary", fn: () => this.close() }]), { label: ["Replay", "أعد المستوى"], fn: () => this.run(this.i) }],
-    });
+    this.el.ctl.innerHTML = "";
+    this.set({ mode: "done", actions: [], goal: null, rule: null });
+    const why = this.why; this.why = null;
+    this.root.classList.add("won");
+    // the explanation is long: show the first two sentences, keep the rest one tap away
+    const plain = (x) => t(...x);
+    const parts = plain(text).split(/(?<=[.!؟])\s+(?=[A-Z<\u0600-\u06FF])/);
+    const w = this.el.win;
+    w.hidden = false;
+    w.innerHTML = `<div class="win-card">
+      <div class="win-stars" aria-label="${stars} / 3">${[1, 2, 3].map((n) => `<span class="${n <= stars ? "on" : ""}" style="--i:${n}">\u2605</span>`).join("")}</div>
+      <h2>${t("Level complete", "أنهيت المستوى")}</h2>
+      <p class="win-lead">${parts[0] || ""}</p>
+      ${parts[1] ? `<p class="win-sub">${parts[1]}</p>` : ""}
+      ${parts.length > 2 ? `<details><summary>${t("More", "المزيد")}</summary><p>${parts.slice(2).join(" ")}</p></details>` : ""}
+      ${why ? `<p class="win-why">${t(...why)}</p>` : ""}
+      <div class="win-act">
+        <button class="btn primary next big" data-go>${last ? t("Finish", "إنهاء") : t("Next level", "المستوى التالي")}</button>
+        <button class="btn ghost" data-again>${t("Play again", "أعد المحاولة")}</button>
+      </div></div>`;
+    w.querySelector("[data-go]").onclick = () => (last ? this.close() : this.run(this.i + 1));
+    w.querySelector("[data-again]").onclick = () => this.run(this.i);
+    w.querySelector("[data-go]").focus({ preventScroll: true });
     this.drawProg();
   }
   totalStars() { return this.levels.reduce((n, l) => n + (this.save[l.id] || 0), 0); }

@@ -114,6 +114,7 @@ async function init() {
   await preloadTiles();
   hero();
   game = new Game(LEVELS, { onExit: () => scrollTo({ top: 0 }) });
+  if (new URLSearchParams(location.search).has("unlock")) window.__msa = game; // test hook, only with ?unlock
   const begin = () => {
     const first = LEVELS.findIndex((l) => !game.save[l.id]);
     scrollTo({ top: 0 });

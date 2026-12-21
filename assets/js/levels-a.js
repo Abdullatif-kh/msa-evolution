@@ -2,9 +2,19 @@
 import * as ga from "./ga.js";
 import { Board, THREE, signed, sign, ease, PITCH } from "./board3d.js";
 import { bi } from "./i18n.js";
-import { EX, IND, frameAll, fitPill, nameTag, inspectHtml, zone, grid, distinctIndividuals, shuffle } from "./kit.js";
+import { suggestMove, EX, IND, frameAll, fitPill, nameTag, inspectHtml, zone, grid, distinctIndividuals, shuffle } from "./kit.js";
 
 const starsBy = (g, great, good) => Math.max(1, (great ? 3 : good ? 2 : 1) - (g.hints > 0 ? 1 : 0));
+
+// Show the next useful move on a sliding board: the letter glows and its destination slot lights up.
+const slideHint = (g, b, score, names = ["S1", "S2", "S3"]) => {
+  const m = suggestMove(b.rows, score);
+  if (!m) { g.setText(["Nothing nearby helps. Press the reset arrow or replay, then try a different first move.", "لا يوجد ما يفيد قريباً. أعد المحاولة وجرّب حركة أولى مختلفة."]); return; }
+  b.hintMove = m;
+  b.select(null);
+  const ch = b.rows[m.r][m.c], n = Math.abs(m.to - m.c), right = m.to > m.c;
+  g.setText([`Slide the glowing <b>${ch}</b> in <b>${names[m.r]}</b> ${n} step${n > 1 ? "s" : ""} to the <b>${right ? "right" : "left"}</b>, into the lit slot.`, `أزلق الحرف المتوهج <b>${ch}</b> في <b>${names[m.r]}</b> ${n === 1 ? "خطوة" : n + " خطوات"} نحو <b>${right ? "اليمين" : "اليسار"}</b>، إلى الخانة المضاءة.`]);
+};
 
 // ======================================================================================
 // 1. Line them up
@@ -18,6 +28,7 @@ export const L1 = {
     const colSame = (b, c) => { const col = b.rows.map((x) => x[c]); return col[0] !== "-" && col.every((x) => x === col[0]); };
     const rule = (r, c, ch, b) => (colSame(b, c) ? "hit" : null);
     const hits = (b) => [...Array(b.W).keys()].filter((c) => colSame(b, c)).length;
+    const ROWS_HITS = (r) => [...Array(r[0].length).keys()].filter((c) => r[0][c] !== "-" && r.every((x) => x[c] === r[0][c])).length;
 
     await g.watch(async () => {
       const b = new Board(S, ROWS, {});
@@ -38,10 +49,9 @@ export const L1 = {
     const b = new Board(S, ROWS, { slide: true });
     b.setStateRule(rule);
     frameAll(g, [b]);
-    g.you(["Now you: make three green columns", "الآن دورك: اصنع ثلاثة أعمدة خضراء"], ["Drag a letter sideways into a gap, or tap it and use the arrows. Letters can't jump over each other.", "اسحب حرفاً جانباً إلى فراغ، أو المس الحرف واستعمل الأسهم. لا تستطيع الحروف القفز فوق بعضها."]);
+    g.you(["Now you: make three green columns", "الآن دورك: اصنع ثلاثة أعمدة خضراء"], ["Drag a letter sideways into a gap. Letters can't jump over each other.", "اسحب حرفاً جانباً إلى فراغ. لا تستطيع الحروف القفز فوق بعضها."]);
     g.goal(["Green columns", "الأعمدة الخضراء"], 0, 3);
-    g.controls(`<span style="display:inline-flex;gap:8px" dir="ltr"><button class="chip" data-d="-1" aria-label="Left">\u2190 ${bi("Slide left", "يسار")}</button><button class="chip" data-d="1" aria-label="Right">${bi("Slide right", "يمين")} \u2192</button></span>`);
-    g.el.ctl.onclick = (e) => { const d = e.target.closest("[data-d]"); if (d) b.nudge(+d.dataset.d); };
+    g.starRule([6, 10], ["moves", "حركات"]);
     g.keyFns.push((e) => { if (e.key === "ArrowLeft") b.nudge(-1); if (e.key === "ArrowRight") b.nudge(1); });
     g.hudSet([{ label: ["Moves", "الحركات"], value: "0", sm: true }]);
     b.onMove = () => {
@@ -49,9 +59,9 @@ export const L1 = {
       g.hudValue(0, String(g.moves));
       const n = hits(b);
       g.goalValue(n);
-      if (n >= 3) g.win(starsBy(g, g.moves <= 6, g.moves <= 10), ["K, H and E now share a column in every row. Next question: when two alignments both work, which one is <b>better</b>?", "اشتركت K وH وE في عمود واحد عند كل الصفوف. السؤال التالي: إذا نجح ترتيبان، فأيهما <b>أفضل</b>؟"]);
+      if (n >= 3) g.win(g.rate(g.moves, [6, 10], ["moves", "حركات"]), ["K, H and E now share a column in every row. Next question: when two alignments both work, which one is <b>better</b>?", "اشتركت K وH وE في عمود واحد عند كل الصفوف. السؤال التالي: إذا نجح ترتيبان، فأيهما <b>أفضل</b>؟"]);
     };
-    g.hint(() => { b.select(1, 3); g.setText(["Start with S2: slide <b>E</b> one step right, then <b>H</b>. Then do the same for S3.", "ابدأ بالصف S2: أزلق <b>E</b> خطوة لليمين ثم <b>H</b>. ثم افعل الشيء نفسه مع S3."]); }, { delay: 20000 });
+    g.hint(() => slideHint(g, b, (r) => ROWS_HITS(r) * 100 + ga.fitness(r)));
   },
 };
 
@@ -87,22 +97,21 @@ export const L2 = {
     const b = new Board(S, START, { slide: true, scores: true });
     frameAll(g, [b]);
     const TARGET = 15, BEST = 23;
-    g.you(["Raise the fitness to 15 or more", "ارفع اللياقة إلى 15 أو أكثر"], ["Slide the letters so that similar letters share columns and gaps cost little. Tap any letter to see how its column is scored.", "أزلق الحروف بحيث تتشارك المتشابهة في الأعمدة وتقلّ كلفة الفراغات. المس أي حرف لترى كيف يُحسب عموده."]);
+    g.you(["Raise the fitness to 15 or more", "ارفع اللياقة إلى 15 أو أكثر"], ["Slide the letters so that similar letters share columns and gaps cost little. Tap a letter to see how its column is scored.", "أزلق الحروف بحيث تتشارك المتشابهة في الأعمدة وتقلّ كلفة الفراغات. المس أي حرف لترى كيف يُحسب عموده."]);
     g.goal(["Fitness", "اللياقة"], total(b), TARGET, signed);
-    g.controls(`<span style="display:inline-flex;gap:8px" dir="ltr"><button class="chip" data-d="-1">\u2190 ${bi("Slide left", "يسار")}</button><button class="chip" data-d="1">${bi("Slide right", "يمين")} \u2192</button></span>`);
-    g.el.ctl.onclick = (e) => { const d = e.target.closest("[data-d]"); if (d) b.nudge(+d.dataset.d); };
+    g.starRule([BEST, 20], ["fitness", "اللياقة"], { high: true });
     g.keyFns.push((e) => { if (e.key === "ArrowLeft") b.nudge(-1); if (e.key === "ArrowRight") b.nudge(1); });
     const upd = () => {
       const f = total(b);
       g.hudValue(0, signed(f), sign(f));
       g.goalValue(f);
-      g.actions(f >= TARGET ? [{ label: ["Lock it in", "ثبّت النتيجة"], kind: "primary", fn: () => { const st = f >= BEST ? 3 : f >= 20 ? 2 : 1; g.win(Math.max(1, st - (g.hints ? 1 : 0)), [`You reached <b>${signed(f)}</b>. ${f >= BEST ? "That is the best score possible for these three proteins." : "You can still replay for more, the best possible here is " + BEST + "."}`, `وصلت إلى <b>${signed(f)}</b>. ${f >= BEST ? "وهذه أعلى درجة ممكنة لهذه البروتينات الثلاثة." : "يمكنك الإعادة لتحقيق أكثر، فأعلى درجة ممكنة هنا " + BEST + "."}`]); } }] : []);
+      g.actions(f >= TARGET ? [{ label: ["Lock it in", "ثبّت النتيجة"], kind: "primary", fn: () => { g.win(g.rate(f, [BEST, 20], ["fitness", "اللياقة"], { high: true }), [`You reached <b>${signed(f)}</b>. ${f >= BEST ? "That is the best score possible for these three proteins." : "You can still replay for more, the best possible here is " + BEST + "."}`, `وصلت إلى <b>${signed(f)}</b>. ${f >= BEST ? "وهذه أعلى درجة ممكنة لهذه البروتينات الثلاثة." : "يمكنك الإعادة لتحقيق أكثر، فأعلى درجة ممكنة هنا " + BEST + "."}`]); } }] : []);
     };
     g.hudSet([{ label: ["Fitness", "اللياقة"], value: signed(total(b)), cls: sign(total(b)) }]);
     b.onMove = () => { g.moves++; upd(); if (b.selected) g.inspect(inspectHtml(b, b.selected.c)); };
     b.onTap = (r, c) => g.inspect(inspectHtml(b, c));
     upd();
-    g.hint(() => g.setText(["Line up the <b>T</b>s in the last column and the <b>R</b>s next to them. Fewer gaps in the middle means fewer red columns.", "اجعل حروف <b>T</b> في العمود الأخير وحروف <b>R</b> بجانبها. كلما قلّت الفراغات في الوسط قلّت الأعمدة الحمراء."]), { delay: 25000 });
+    g.hint(() => slideHint(g, b, (r) => ga.fitness(r)), { delay: 8000 });
   },
 };
 
@@ -171,7 +180,7 @@ export const L3 = {
       const keys = inZone.map((b) => b.rows.join("|"));
       if (keys.every((k) => best2.includes(k))) {
         boards.forEach((b) => reveal(b));
-        g.win(Math.max(1, 3 - wrong - (g.hints ? 1 : 0)), ["Right: the two highest fitness values, <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> and <b>") + "</b>, became parents. The others stay out of the mating pool.", "صحيح: أعلى لياقتين وهما <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> و<b>") + "</b> أصبحتا الأبوين. والباقي لا يدخل مجموعة التزاوج."]);
+        g.win(g.rate(wrong, [0, 1], ["wrong drops", "إسقاطات خاطئة"]), ["Right: the two highest fitness values, <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> and <b>") + "</b>, became parents. The others stay out of the mating pool.", "صحيح: أعلى لياقتين وهما <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> و<b>") + "</b> أصبحتا الأبوين. والباقي لا يدخل مجموعة التزاوج."]);
       } else {
         wrong++;
         const low = inZone.reduce((a, b) => (a.fit < b.fit ? a : b));
@@ -184,7 +193,13 @@ export const L3 = {
       }
     };
     g.you(["Fill the PARENTS box with the two best", "املأ صندوق الآباء بأفضل اثنين"], ["Tap an individual to score it, then drag the two highest-scoring ones into the box.", "المس أي فرد لتعرف درجته، ثم اسحب صاحبي أعلى درجتين إلى الصندوق."]);
-    g.hint(() => boards.forEach(reveal), { delay: 20000 });
+    g.starRule([0, 1], ["wrong drops", "إسقاطات خاطئة"]);
+    g.hint(() => {
+      boards.forEach(reveal);
+      const top = boards.filter((b) => best2.includes(b.rows.join("|")));
+      top.forEach((b) => b.setStateRule(() => "pick"));
+      g.setText(["Every score is showing now. The two highlighted boards have the highest numbers: drag them into the box.", "ظهرت كل الدرجات. اللوحتان المضيئتان أعلى رقمين: اسحبهما إلى الصندوق."]);
+    });
   },
 };
 
@@ -293,12 +308,13 @@ export const L4 = {
       g.hudValue(0, signed(best), sign(best));
       if (best >= BEST && !done) {
         done = true;
-        g.win(Math.max(1, (tries <= 6 ? 3 : 2) - (g.hints ? 1 : 0)), [`A child scores <b class="pos">${signed(best)}</b>, better than both parents (13 and 7). Crossover can combine good pieces into something neither parent had.`, `حصل ابن على <b class="pos">${signed(best)}</b>، أفضل من الأبوين (13 و7). يستطيع التزاوج جمع القطع الجيدة في شيء لم يكن عند أي منهما.`]);
+        g.win(g.rate(tries, [8, 16], ["cut moves", "حركات قطع"]), [`A child scores <b class="pos">${signed(best)}</b>, better than both parents (13 and 7). Crossover can combine good pieces into something neither parent had.`, `حصل ابن على <b class="pos">${signed(best)}</b>، أفضل من الأبوين (13 و7). يستطيع التزاوج جمع القطع الجيدة في شيء لم يكن عند أي منهما.`]);
       }
     };
     const gz = gizmo([pa, pb], upd);
     g.you(["Breed a child better than both parents", "أنجب ابناً أفضل من الأبوين"], ["Drag the blue handle to move the cut, or switch the operator. Watch the children's fitness change. The best parent scores 13.", "اسحب المقبض الأزرق لتحريك القطع، أو بدّل العامل. راقب لياقة الابنين. أفضل أب يحصل على 13."]);
     g.goal(["Best child", "أفضل ابن"], 7, BEST, signed);
+    g.starRule([8, 16], ["cut moves", "حركات قطع"]);
     g.hudSet([{ label: ["Best child", "أفضل ابن"], value: signed(13), cls: "pos" }]);
     g.controls(`<button class="chip on" data-m="I">${bi("Cut across columns", "قطع عبر الأعمدة")} <bdi>I</bdi></button><button class="chip" data-m="II">${bi("Cut between rows", "قطع بين الصفوف")} <bdi>II</bdi></button>`);
     g.el.ctl.onclick = (e) => {
@@ -309,6 +325,6 @@ export const L4 = {
       gz.set(m.dataset.m, 2);
     };
     gz.set("I", 2);
-    g.hint(() => g.setText(["Cutting across columns can't beat 13 for these parents. Switch to <b>cut between rows</b> and try both cuts.", "القطع عبر الأعمدة لا يتجاوز 13 مع هذين الأبوين. انتقل إلى <b>القطع بين الصفوف</b> وجرّب الموضعين."]), { delay: 20000 });
+    g.hint(() => { g.el.ctl.querySelector('[data-m="II"]').classList.add("pulse"); g.setText(["Cutting across columns can't beat 13 for these parents. Switch to <b>cut between rows</b> and try both cuts.", "القطع عبر الأعمدة لا يتجاوز 13 مع هذين الأبوين. انتقل إلى <b>القطع بين الصفوف</b> وجرّب الموضعين."]); });
   },
 };

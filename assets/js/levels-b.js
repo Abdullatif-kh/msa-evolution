@@ -94,12 +94,13 @@ export const L5 = {
       main.setRows(b.op.rows);
       main.fp.show(b.op.f);
       shown.forEach((x) => { x.fp.remove(); if (x === b) S.remove(x.group); else S.tween(x.group, { s: 0.01 }, 350).then(() => S.remove(x.group)); });
-      g.win(Math.max(1, 3 - wrong - (g.hints ? 1 : 0)), [`<b>${b.op.name[0]}</b> wins: the child goes from 13 to <b class="pos">${signed(b.op.f)}</b>. The mutated individual replaces the old one only because it is better.`, `فازت <b>${b.op.name[1]}</b>: ارتفع الابن من 13 إلى <b class="pos">${signed(b.op.f)}</b>. لا يحلّ الفرد الطافر محل القديم إلا لأنه أفضل.`]);
+      g.win(g.rate(wrong, [0, 1], ["wrong picks", "اختيارات خاطئة"]), [`<b>${b.op.name[0]}</b> wins: the child goes from 13 to <b class="pos">${signed(b.op.f)}</b>. The mutated individual replaces the old one only because it is better.`, `فازت <b>${b.op.name[1]}</b>: ارتفع الابن من 13 إلى <b class="pos">${signed(b.op.f)}</b>. لا يحلّ الفرد الطافر محل القديم إلا لأنه أفضل.`]);
     };
     g.you(["Try the four operators, keep the best", "جرّب العوامل الأربعة وأبقِ الأفضل"], ["Press each operator to see what it does to this child. Then drag the best result onto the box.", "اضغط كل عامل لترى ما يفعله بهذا الابن. ثم اسحب أفضل نتيجة إلى الصندوق."]);
+    g.starRule([0, 1], ["wrong picks", "اختيارات خاطئة"]);
     g.controls(OPS.map((o, i) => `<button class="chip" data-op="${i}">${bi(...o.name)}</button>`).join(""));
     g.el.ctl.onclick = (e) => { const c = e.target.closest("[data-op]"); if (c) tryOp(+c.dataset.op); };
-    g.hint(() => g.setText(["Look at the numbers on each result. The one that beats the child's 13 by the most is the one to keep.", "انظر إلى الأرقام فوق كل نتيجة. التي تتفوق أكثر على 13 هي التي تُبقيها."]), { delay: 25000 });
+    g.hint(() => g.setText(["Press every operator, then drag the result with the highest number onto the dashed box. One of them beats the child's 13 by a lot.", "انظر إلى الأرقام فوق كل نتيجة. التي تتفوق أكثر على 13 هي التي تُبقيها."]));
   },
 };
 
@@ -211,7 +212,7 @@ export const L6 = {
       const ok = JSON.stringify(p) === JSON.stringify(bestP) && JSON.stringify(k) === JSON.stringify(bestK);
       if (ok) {
         over = true;
-        g.win(Math.max(1, 3 - wrong - (g.hints ? 1 : 0)), ["The next generation: the best 2 parents and the best 2 children. The best score can never drop from one generation to the next, because the best parent always survives.", "الجيل التالي: أفضل أبوين وأفضل ابنين. لا تنخفض أفضل لياقة أبداً من جيل إلى آخر، لأن أفضل أب ينجو دائماً."]);
+        g.win(g.rate(wrong, [0, 1], ["wrong picks", "اختيارات خاطئة"]), ["The next generation: the best 2 parents and the best 2 children. The best score can never drop from one generation to the next, because the best parent always survives.", "الجيل التالي: أفضل أبوين وأفضل ابنين. لا تنخفض أفضل لياقة أبداً من جيل إلى آخر، لأن أفضل أب ينجو دائماً."]);
       } else {
         wrong++;
         const rule = (p.length !== 2 || k.length !== 2) ? ["You need <b>2 parents and 2 children</b> (60% and 40% of 4).", "تحتاج <b>أبوين وابنين</b> (60% و40% من 4)."] : ["Right counts, but a better one was left behind. Compare the scores in each stack.", "العدد صحيح لكن بقي من هو أفضل. قارن الدرجات في كل رصّة."];
@@ -229,9 +230,10 @@ export const L6 = {
       }
     };
     g.you(["Build the next generation", "ابنِ الجيل التالي"], ["Drag boards into the NEXT GENERATION stack: the best <b>2 parents</b> (60% of 4) and the best <b>2 children</b> (40% of 4). Sorting the stacks first makes it easy.", "اسحب اللوحات إلى رصّة الجيل التالي: أفضل <b>أبوين</b> (60% من 4) وأفضل <b>ابنين</b> (40% من 4). ترتيب الرصّتين أولاً يجعل الأمر سهلاً."]);
+    g.starRule([0, 1], ["wrong picks", "اختيارات خاطئة"]);
     g.controls(`<button class="chip" data-sort>${bi("Sort the stacks", "رتّب الرصّتين")}</button>`);
     g.el.ctl.onclick = (e) => { if (e.target.closest("[data-sort]")) sortStacks(); };
-    g.hint(() => { g.setText(["Sort the stacks, then take the top 2 parents and the top 2 children.", "رتّب الرصّتين ثم خذ أعلى أبوين وأعلى ابنين."]); sortStacks(); }, { delay: 25000 });
+    g.hint(() => { g.setText(["Sort the stacks, then take the top 2 parents and the top 2 children.", "رتّب الرصّتين ثم خذ أعلى أبوين وأعلى ابنين."]); sortStacks(); });
   },
 };
 
@@ -258,13 +260,14 @@ export const L7 = {
     const rv = new RunView(g, { seqs: SEQ7, seed: 6, extra: [{ label: ["Generations without gain", "أجيال بلا تحسن"], value: "0", sm: true }] });
     let wrong = 0, over = false;
     g.you(["Stop when it stops improving", "أوقفها عندما تتوقف عن التحسن"], ["The run starts now. Press <b>Stop</b> once the best fitness has not improved for 5 generations in a row. Too early and it will tell you.", "يبدأ التشغيل الآن. اضغط <b>إيقاف</b> عندما لا تتحسن أفضل لياقة خلال 5 أجيال متتالية. إذا كان مبكراً سيخبرك."]);
+    g.starRule([8, 14], ["stuck generations", "أجيال ثابتة"]);
     const since = () => g.hudValue(2, String(rv.stagnant), rv.stagnant >= 5 ? "pos sm" : "sm");
     const stop = () => {
       if (over) return;
       rv.pause();
       if (rv.stagnant >= 5) {
         over = true;
-        g.win(Math.max(1, (rv.stagnant <= 8 ? 3 : rv.stagnant <= 14 ? 2 : 1) - wrong), [`Stopped at generation ${rv.gen}: the best fitness (<b class="pos">${signed(rv.best)}</b>) had not moved for ${rv.stagnant} generations. Stopping saves time, because every extra generation costs the same work.`, `توقفت عند الجيل ${rv.gen}: أفضل لياقة (<b class="pos">${signed(rv.best)}</b>) لم تتحرك منذ ${rv.stagnant} أجيال. الإيقاف يوفر الوقت لأن كل جيل إضافي يكلّف العمل نفسه.`]);
+        g.win(g.rate(rv.stagnant, [8, 14], ["stuck generations", "أجيال ثابتة"]), [`Stopped at generation ${rv.gen}: the best fitness (<b class="pos">${signed(rv.best)}</b>) had not moved for ${rv.stagnant} generations. Stopping saves time, because every extra generation costs the same work.`, `توقفت عند الجيل ${rv.gen}: أفضل لياقة (<b class="pos">${signed(rv.best)}</b>) لم تتحرك منذ ${rv.stagnant} أجيال. الإيقاف يوفر الوقت لأن كل جيل إضافي يكلّف العمل نفسه.`]);
       } else {
         wrong++;
         g.bad([`Too early: the best fitness improved only ${rv.stagnant} generation${rv.stagnant === 1 ? "" : "s"} ago. Watch until 5 pass without a gain.`, `مبكر جداً: تحسنت أفضل لياقة قبل ${rv.stagnant} جيل فقط. انتظر حتى تمر 5 أجيال دون تحسن.`]);
@@ -276,6 +279,7 @@ export const L7 = {
       if (rv.gen >= rv.p.generations && !over) { over = true; g.win(1, ["The run hit its limit of 50 generations before you stopped it. A real stopping rule saves time, so try again and stop sooner.", "وصل التشغيل إلى حده 50 جيلاً قبل أن توقفه. قاعدة الإيقاف توفر الوقت، فأعد المحاولة وأوقفه أبكر."]); }
     });
     g.actions([{ label: ["Stop", "إيقاف"], kind: "primary", fn: stop }]);
+    g.hint(() => g.setText(["Watch <b>Generations without gain</b> in the corner. It counts up while the best score is stuck. Press Stop once it shows 5 or more.", "راقب <b>أجيال بلا تحسن</b> في الزاوية. يعدّ أثناء ثبات أفضل درجة. اضغط إيقاف عندما يصل إلى 5 أو أكثر."]), { delay: 10000 });
     go();
   },
 };
@@ -365,12 +369,13 @@ export const L8 = {
       g.goalValue(r);
       if (r >= 1 && !won) {
         won = true;
-        g.win(Math.max(1, 3 - (g.hints ? 1 : 0) - (moves > 14 ? 1 : 0)), [`With N=${st.N}, L=${st.L}, P=${st.P} the hybrid start costs ${fmtN(HYB * perGen() + startup())} against ${fmtN(AVG * perGen())} for the plain run. When sequences are long and the population small, the startup cost (growing with L\u00B2) beats the generations you save (growing with L).`, `مع N=${st.N} وL=${st.L} وP=${st.P} تكلّف البداية الهجينة ${fmtN(HYB * perGen() + startup())} مقابل ${fmtN(AVG * perGen())} للتشغيل العادي. عندما تكون التسلسلات طويلة والمجتمع صغيراً، تتغلب كلفة التجهيز (تنمو مع L\u00B2) على الأجيال التي وفّرتها (تنمو مع L).`]);
+        g.win(g.rate(moves, [14, 40], ["slider moves", "حركات منزلق"]), [`With N=${st.N}, L=${st.L}, P=${st.P} the hybrid start costs ${fmtN(HYB * perGen() + startup())} against ${fmtN(AVG * perGen())} for the plain run. When sequences are long and the population small, the startup cost (growing with L\u00B2) beats the generations you save (growing with L).`, `مع N=${st.N} وL=${st.L} وP=${st.P} تكلّف البداية الهجينة ${fmtN(HYB * perGen() + startup())} مقابل ${fmtN(AVG * perGen())} للتشغيل العادي. عندما تكون التسلسلات طويلة والمجتمع صغيراً، تتغلب كلفة التجهيز (تنمو مع L\u00B2) على الأجيال التي وفّرتها (تنمو مع L).`]);
       }
     };
     let won = false, moves = 0;
     const slide = (k, label, min, max, step) => `<label class="slide"><span>${bi(...label)} <bdi data-v="${k}">${st[k]}</bdi></span><input type="range" min="${min}" max="${max}" step="${step}" value="${st[k]}" data-k="${k}" /></label>`;
     g.you(["Find where the head start stops paying off", "اعثر على النقطة التي لا تنفع عندها البداية المتقدمة"], ["Move the sliders. The goal is a case where the hybrid (11 generations + the orange cube) costs <b>more</b> than the plain average run (35 generations). Which settings make the cube grow fastest?", "حرّك المنزلقات. الهدف حالة تكلّف فيها البداية الهجينة (11 جيلاً + المكعب البرتقالي) <b>أكثر</b> من التشغيل العادي المتوسط (35 جيلاً). أي إعدادات تجعل المكعب ينمو أسرع؟"]);
+    g.starRule([14, 40], ["slider moves", "حركات منزلق"]);
     g.goal(["Hybrid cost \u00F7 plain cost", "كلفة الهجين \u00F7 كلفة العادي"], ratio(), 1, (v) => v.toFixed(2));
     g.controls(slide("N", ["Sequences N", "التسلسلات N"], 2, 12, 1) + slide("L", ["Length L", "الطول L"], 10, 600, 10) + slide("P", ["Population P", "المجتمع P"], 10, 200, 10));
     g.el.ctl.oninput = (e) => {
@@ -382,7 +387,7 @@ export const L8 = {
       setHud();
     };
     setHud();
-    g.hint(() => g.setText(["The saving grows with L, the startup cost with L\u00B2. Make the sequences long and the population small.", "الوفر ينمو مع L وكلفة التجهيز مع L\u00B2. اجعل التسلسلات طويلة والمجتمع صغيراً."]), { delay: 25000 });
+    g.hint(() => g.setText(["The saving grows with L, the startup cost with L\u00B2. Make the sequences long and the population small.", "الوفر ينمو مع L وكلفة التجهيز مع L\u00B2. اجعل التسلسلات طويلة والمجتمع صغيراً."]));
   },
 };
 

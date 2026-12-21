@@ -392,6 +392,7 @@ export class Board {
   moveLetter(r, c, to, animate = true) {
     const a = this.cells[r][c], b = this.cells[r][to];
     if (to === c) { this.stage.tween(a, { x: this.cellPos(r, c).x }, 150); return false; }
+    this.hintMove = null;
     this.cells[r][c] = b; this.cells[r][to] = a;
     a.userData.c = to; b.userData.c = c;
     const row = this.rows[r].split("");
@@ -436,6 +437,8 @@ export class Board {
       const ch = this.rows[r][c];
       let st = this.tileState(r, c, ch, this) || (ch === "-" ? "gap" : "base");
       if (sel && sel.r === r && sel.c === c && ch !== "-") st = "pick";
+      const hm = this.hintMove;
+      if (hm && hm.r === r && (c === hm.c || c === hm.to)) st = c === hm.c ? "pick" : "gaphot";
       setTile(t, ch, st);
     }));
   }

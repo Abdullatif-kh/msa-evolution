@@ -81,3 +81,37 @@ export function distinctIndividuals(n, seed, seqs = EX, width = 5, lo = -30) {
   return out;
 }
 export const shuffle = (a, seed) => { const r = ga.rng(seed), x = a.slice(); for (let i = x.length - 1; i > 0; i--) { const j = r.int(i + 1); [x[i], x[j]] = [x[j], x[i]]; } return x; };
+
+// ---- hints for sliding boards ----
+// Every legal move: a letter slides to any column reachable through gaps only.
+export function slideMoves(rows) {
+  const out = [];
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] === "-") continue;
+      for (const d of [-1, 1]) for (let to = c + d; to >= 0 && to < row.length && row[to] === "-"; to += d) out.push({ r, c, to });
+    }
+  });
+  return out;
+}
+const applyMove = (rows, { r, c, to }) => rows.map((row, i) => { if (i !== r) return row; const a = row.split(""); [a[c], a[to]] = [a[to], a[c]]; return a.join(""); });
+// Beam search for the first move of a short path that raises score(rows). Returns null if nothing improves it.
+export function suggestMove(rows, score, depth = 6, width = 80) {
+  const base = score(rows);
+  let beam = [{ rows, first: null, s: base }], best = { s: base, first: null, len: 0 };
+  const seen = new Set([rows.join("|")]);
+  for (let d = 1; d <= depth; d++) {
+    const next = [];
+    for (const st of beam) for (const m of slideMoves(st.rows)) {
+      const nr = applyMove(st.rows, m), key = nr.join("|");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const e = { rows: nr, first: st.first || m, s: score(nr) };
+      next.push(e);
+      if (e.s > best.s) best = { s: e.s, first: e.first, len: d };
+    }
+    next.sort((a, b) => b.s - a.s);
+    beam = next.slice(0, width);
+  }
+  return best.first;
+}

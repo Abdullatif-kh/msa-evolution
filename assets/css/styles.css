@@ -200,3 +200,46 @@ textarea:focus { outline: 2px solid var(--blue); }
 
 /* numbers keep their sign on the left in right-to-left text: +13, not 13+ */
 .hud .stat strong, .goal b, .pill { direction: ltr; unicode-bidi: isolate; }
+
+/* ---------- next / skip buttons ---------- */
+.btn.ghost { background: transparent; box-shadow: none; color: var(--muted); padding: 0 14px; }
+.btn.ghost:hover { color: var(--fg-strong); background: var(--bg-3); }
+.btn.next { min-height: 52px; padding: 0 28px; font-size: 18px; font-weight: 600; gap: 12px; animation: nudge 2.4s var(--ease) 1.2s infinite; }
+.btn.next::after { content: "\2192"; font-size: 22px; line-height: 1; }
+html[dir="rtl"] .btn.next::after { content: "\2190"; }
+.btn.big { min-height: 56px; padding: 0 34px; font-size: 18px; }
+@keyframes nudge { 0%, 70%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } 80% { box-shadow: 0 0 0 6px rgba(255,255,255,.14); } }
+.chip.hint { box-shadow: inset 0 0 0 1px var(--blue); color: var(--fg-strong); animation: pop .35s var(--ease); }
+@keyframes pop { from { transform: scale(.85); opacity: 0; } }
+
+/* ---------- level complete ---------- */
+.game.won .dock { transform: translateY(130%); opacity: 0; pointer-events: none; }
+.dock { transition: transform .35s var(--ease), opacity .25s, box-shadow .3s; }
+.win { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 16px; background: radial-gradient(ellipse at center, rgba(0,0,0,.72), rgba(0,0,0,.35) 70%, transparent); }
+.win[hidden] { display: none; }
+.win-card { width: min(460px, 100%); padding: 32px 28px 24px; background: var(--bg-2); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--green), 0 30px 80px rgba(0,0,0,.6); text-align: center; animation: rise .45s var(--ease); }
+@keyframes rise { from { transform: translateY(24px) scale(.97); opacity: 0; } }
+.win-stars { display: flex; justify-content: center; gap: 10px; font-size: 44px; line-height: 1; color: var(--ring-strong); direction: ltr; }
+.win-stars span.on { color: var(--fg-strong); animation: star .5s var(--ease) both; animation-delay: calc(var(--i) * .15s + .2s); }
+@keyframes star { from { transform: scale(.2) rotate(-40deg); opacity: 0; } 60% { transform: scale(1.25); } }
+.win-card h2 { margin-top: 14px; font: 600 28px/1.2 var(--display); color: var(--fg-strong); letter-spacing: -.02em; }
+.win-lead { margin-top: 10px; font-size: 18px; line-height: 1.5; color: var(--fg); }
+.win-sub { margin-top: 8px; font-size: 16px; line-height: 1.5; color: var(--muted); }
+.win-card p b { font-weight: 600; color: var(--fg-strong); }
+.win-card details { margin-top: 10px; text-align: start; }
+.win-card summary { cursor: pointer; color: var(--blue); font-size: 15px; text-align: center; list-style: none; }
+.win-card details p { margin-top: 8px; font-size: 15px; color: var(--muted); line-height: 1.55; }
+.win-act { margin-top: 22px; display: grid; gap: 8px; justify-items: center; }
+.win-act .btn.big { width: 100%; }
+.chip.pulse { animation: chipPulse 1.2s ease-in-out 3; box-shadow: inset 0 0 0 1px var(--blue); }
+@keyframes chipPulse { 50% { background: var(--tint-blue); transform: scale(1.06); } }
+.win { place-items: end center; padding: 0 16px 16px; background: linear-gradient(to top, rgba(0,0,0,.65), transparent 60%); pointer-events: none; }
+.win-card { pointer-events: auto; padding: 22px 24px 18px; }
+.win-stars { font-size: 34px; } .win-card h2 { margin-top: 8px; font-size: 24px; }
+.win-act { margin-top: 16px; }
+
+.rule { margin-top: 10px; display: grid; gap: 2px; font-size: 14px; color: var(--muted); }
+.rule div { display: flex; gap: 10px; align-items: baseline; }
+.rule b { font-weight: 500; letter-spacing: 2px; color: var(--fg-strong); min-width: 3.4em; direction: ltr; }
+.win-why { margin-top: 14px; padding: 10px 12px; border-radius: var(--r-md); background: var(--bg-3); box-shadow: inset 0 0 0 1px var(--ring); font-size: 15px; line-height: 1.5; color: var(--fg); }
+.win-why b { color: var(--fg-strong); }
