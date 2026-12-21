@@ -113,7 +113,9 @@ async function init() {
   }
   await preloadTiles();
   hero();
-  game = new Game(LEVELS, { onExit: () => scrollTo({ top: 0 }) });
+  const syncRestart = () => document.querySelectorAll("[data-restart]").forEach((b) => (b.hidden = !game.hasProgress()));
+  game = new Game(LEVELS, { onExit: () => { scrollTo({ top: 0 }); syncRestart(); } });
+  syncRestart();
   if (new URLSearchParams(location.search).has("unlock")) window.__msa = game; // test hook, only with ?unlock
   const begin = () => {
     const first = LEVELS.findIndex((l) => !game.save[l.id]);
@@ -121,6 +123,22 @@ async function init() {
     game.open(first < 0 ? 0 : Math.min(first, LEVELS.length - 1));
   };
   document.querySelectorAll("[data-start]").forEach((b) => (b.onclick = begin));
+  // two taps so the stars are never erased by accident
+  document.querySelectorAll("[data-restart]").forEach((b) => {
+    let armed = 0;
+    b.onclick = () => {
+      if (!armed) {
+        armed = setTimeout(() => { armed = 0; applyLang(b.parentNode); }, 3500);
+        b.textContent = state.lang === "ar" ? "اضغط مرة أخرى لمسح نجومك" : "Tap again to erase your stars";
+        return;
+      }
+      clearTimeout(armed); armed = 0;
+      scrollTo({ top: 0 });
+      game.root.hidden = false; document.body.style.overflow = "hidden"; game.stage.start();
+      game.restart();
+      applyLang(b.parentNode); syncRestart();
+    };
+  });
   const p = new URLSearchParams(location.search).get("level");
   if (p) game.open(Math.max(0, Math.min(LEVELS.length - 1, +p - 1)));
   if ("serviceWorker" in navigator && (location.protocol === "https:" || new URLSearchParams(location.search).has("sw"))) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -448,6 +448,6 @@ export const L9 = {
       ctl.querySelector(`[data-v="${k}"]`).textContent = cfg.params[k];
     };
     ctl.onchange = (e) => { if (e.target.dataset.p) reset(); else if (e.target.matches("[data-seqs]")) reset(); };
-    g.actions([{ label: ["Back to the start", "العودة إلى البداية"], fn: () => g.close() }]);
+    g.actions([{ label: ["Start the game over", "ابدأ اللعبة من جديد"], kind: "ghost", fn: () => g.restart() }, { label: ["Back to the start", "العودة إلى البداية"], kind: "primary", fn: () => g.close() }]);
   },
 };

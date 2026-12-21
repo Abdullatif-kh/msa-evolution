@@ -261,6 +261,13 @@ export class Game {
     w.querySelector("[data-go]").focus({ preventScroll: true });
     this.drawProg();
   }
+  // wipe the stars and begin again at level 1 (with its introduction)
+  restart() {
+    this.save = {};
+    localStorage.removeItem(STORE);
+    this.run(0);
+  }
+  hasProgress() { return Object.keys(this.save).length > 0; }
   totalStars() { return this.levels.reduce((n, l) => n + (this.save[l.id] || 0), 0); }
   // ---------- HUD ----------
   hudSet(stats, extra = "") {
