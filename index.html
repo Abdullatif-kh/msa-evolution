@@ -2,134 +2,99 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MSA Evolution: watch a genetic algorithm align protein sequences in 3D</title>
-<meta name="description" content="An interactive 3D lesson, in English and Arabic, that explains how a genetic algorithm solves multiple sequence alignment. Step through a worked example, then run the real algorithm yourself.">
-<meta name="theme-color" content="#070b16">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>MSA Evolution: learn how a genetic algorithm aligns proteins</title>
+<meta name="description" content="A hands-on 3D game that teaches how a genetic algorithm solves multiple sequence alignment. You perform every step yourself.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/archivo-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/jetbrains-mono-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/almarai-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/inter-display-semibold-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/geist-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
-<a class="skip" href="#learn"><span data-en="Skip to the lesson" data-ar="تجاوز إلى الدرس">Skip to the lesson</span></a>
+<main id="intro">
+  <header class="intro-top">
+    <span class="mark"><i></i>MSA Evolution</span>
+    <button class="icon-btn" id="intro-lang" aria-label="Language"></button>
+  </header>
 
-<header class="top">
-  <a class="brand" href="#top" aria-label="MSA Evolution">
-    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="3" fill="#e8eefc"/><rect x="18" y="2" width="12" height="12" rx="3" fill="#2dd4bf"/><rect x="2" y="18" width="12" height="12" rx="3" fill="#2dd4bf"/><rect x="18" y="18" width="12" height="12" rx="3" fill="none" stroke="#7f8fb8" stroke-width="2" stroke-dasharray="3 3"/></svg>
-    <span>MSA Evolution</span>
-  </a>
-  <nav class="nav" aria-label="Sections" data-aria-en="Sections" data-aria-ar="الأقسام">
-    <a href="#why"><span data-en="Why" data-ar="لماذا">Why</span></a>
-    <a href="#research"><span data-en="Research" data-ar="البحث">Research</span></a>
-    <a href="#learn"><span data-en="Learn" data-ar="تعلّم">Learn</span></a>
-    <a href="#play"><span data-en="Play" data-ar="جرّب">Play</span></a>
-    <a href="#speed"><span data-en="Speed" data-ar="السرعة">Speed</span></a>
-  </nav>
-  <button class="lang" id="lang" type="button" aria-label="Language / اللغة"><span data-en="العربية" data-ar="English">العربية</span></button>
-</header>
-
-<main>
-<section id="top" class="hero">
-  <div class="hero-text">
-    <p class="eyebrow"><span data-en="An interactive lesson in 3D" data-ar="درس تفاعلي ثلاثي الأبعاد">An interactive lesson in 3D</span></p>
-    <h1><span data-en="Watch a genetic algorithm line up proteins." data-ar="شاهد خوارزمية جينية ترتّب البروتينات.">Watch a genetic algorithm line up proteins.</span></h1>
-    <p class="lead"><span data-en="Multiple sequence alignment is a puzzle biologists solve every day. Here you will see how evolution-inspired code solves it: one worked example you can step through, then the real algorithm running live." data-ar="محاذاة التسلسلات المتعددة لغز يحلّه علماء الأحياء كل يوم. هنا سترى كيف تحلّه شيفرة مستوحاة من التطور: مثال واحد تتنقل بين خطواته، ثم الخوارزمية الحقيقية تعمل أمامك.">Multiple sequence alignment is a puzzle biologists solve every day. Here you will see how evolution-inspired code solves it: one worked example you can step through, then the real algorithm running live.</span></p>
-    <div class="cta">
-      <a class="btn primary big" href="#learn"><span data-en="Start the lesson" data-ar="ابدأ الدرس">Start the lesson</span></a>
-      <a class="btn ghost big" href="#play"><span data-en="Skip to the playground" data-ar="انتقل إلى التجربة">Skip to the playground</span></a>
-    </div>
-  </div>
-  <div class="hero-3d"><canvas id="hero-canvas" aria-hidden="true"></canvas></div>
-</section>
-
-<section id="why" class="band">
-  <div class="wrap"><h2><span data-en="Why this problem matters" data-ar="لماذا تهمّنا هذه المسألة">Why this problem matters</span></h2><div id="why-body"></div></div>
-</section>
-
-<section id="research" class="band alt">
-  <div class="wrap"><h2><span data-en="The research behind it" data-ar="البحث وراء الخوارزمية">The research behind it</span></h2><div id="research-body"></div></div>
-</section>
-
-<section id="learn" class="band">
-  <div class="wrap">
-    <h2><span data-en="The lesson: nine short levels" data-ar="الدرس: تسعة مستويات قصيرة">The lesson: nine short levels</span></h2>
-    <p class="sub"><span data-en="Follow one tiny example from the first random guess to the final answer. Each level has a 3D scene, a memory panel showing what the computer stores, and one question for you." data-ar="تابع مثالًا صغيرًا من أول تخمين عشوائي إلى الجواب النهائي. لكل مستوى مشهد ثلاثي الأبعاد، ولوحة ذاكرة تُظهر ما يخزّنه الحاسوب، وسؤال واحد لك.">Follow one tiny example from the first random guess to the final answer. Each level has a 3D scene, a memory panel showing what the computer stores, and one question for you.</span></p>
-    <div class="lesson" id="lesson">
-      <div class="lesson-stage">
-        <div class="stage-box"><canvas id="lesson-canvas" aria-label="3D scene of the current step" data-aria-en="3D scene of the current step" data-aria-ar="مشهد ثلاثي الأبعاد للخطوة الحالية" role="img"></canvas></div>
-        <div id="lesson-gauge" aria-live="polite"></div>
-        <p id="lesson-caption" class="caption" aria-live="polite"></p>
-        <div class="mem"><h3><span data-en="What the computer remembers" data-ar="ما يتذكره الحاسوب">What the computer remembers</span></h3><div id="lesson-memory"></div></div>
-        <ul class="legend" aria-label="Colour key" data-aria-en="Colour key" data-aria-ar="دليل الألوان">
-          <li><i class="k g"></i><span data-en="earns points" data-ar="يكسب نقاطًا">earns points</span></li>
-          <li><i class="k b"></i><span data-en="loses points" data-ar="يخسر نقاطًا">loses points</span></li>
-          <li><i class="k a"></i><span data-en="new or changed" data-ar="جديد أو متغيّر">new or changed</span></li>
-          <li><i class="k p1"></i><span data-en="from parent 1" data-ar="من الأب 1">from parent 1</span></li>
-          <li><i class="k p2"></i><span data-en="from parent 2" data-ar="من الأب 2">from parent 2</span></li>
-        </ul>
+  <section class="hero">
+    <canvas id="hero-cv" aria-hidden="true"></canvas>
+    <div class="hero-copy">
+      <h1 data-en="Line up proteins. Let evolution do the searching." data-ar="رتّب البروتينات، ودع التطور يبحث عن الأفضل."></h1>
+      <p class="lead" data-en="A hands-on game that teaches how a genetic algorithm solves multiple sequence alignment. You perform every step yourself, in 3D." data-ar="لعبة تفاعلية تعلّمك كيف تحلّ خوارزمية جينية مسألة المحاذاة المتعددة للتسلسلات. تنفّذ كل خطوة بنفسك في ثلاثة أبعاد."></p>
+      <div class="cta">
+        <button class="btn primary" data-start data-en="Start the game" data-ar="ابدأ اللعبة"></button>
+        <a class="btn" href="#problem" data-en="Read the idea first" data-ar="اقرأ الفكرة أولاً"></a>
       </div>
-      <div class="lesson-panel" id="lesson-panel"></div>
+      <p class="hint" data-en="8 levels and a lab · about 15 minutes · hover or touch the letters" data-ar="8 مستويات ومختبر · نحو 15 دقيقة · مرّر أو المس الحروف"></p>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="play" class="band alt">
-  <div class="wrap">
-    <h2><span data-en="Now run the real thing" data-ar="الآن شغّل الخوارزمية الحقيقية">Now run the real thing</span></h2>
-    <p class="sub"><span data-en="100 individuals, 50 generations, the same rules as the lesson. Each bar is one alignment; each row of bars is one generation. Drag the scene to turn it." data-ar="100 فرد و50 جيلًا وبالقواعد نفسها. كل عمود هو محاذاة واحدة، وكل صف من الأعمدة هو جيل. اسحب المشهد لتديره.">100 individuals, 50 generations, the same rules as the lesson. Each bar is one alignment; each row of bars is one generation. Drag the scene to turn it.</span></p>
-    <div class="play" id="play-root">
-      <div class="play-main">
-        <div class="stage-box tall"><canvas id="play-canvas" role="img" aria-label="3D wall of bars: the fitness of every individual in every generation" data-aria-en="3D wall of bars: the fitness of every individual in every generation" data-aria-ar="جدار أعمدة ثلاثي الأبعاد: لياقة كل فرد في كل جيل"></canvas><p class="hint"><span data-en="drag to rotate · gold = best of the generation" data-ar="اسحب للتدوير · الذهبي = أفضل فرد في الجيل">drag to rotate · gold = best of the generation</span></p></div>
-        <dl class="tiles">
-          <div><dt><span data-en="Generation" data-ar="الجيل">Generation</span></dt><dd id="s-gen">0</dd></div>
-          <div><dt><span data-en="Best fitness" data-ar="أفضل لياقة">Best fitness</span></dt><dd id="s-best">0</dd></div>
-          <div><dt><span data-en="Average" data-ar="المتوسط">Average</span></dt><dd id="s-mean">0</dd></div>
-          <div><dt><span data-en="Start best" data-ar="أفضل بداية">Start best</span></dt><dd id="s-start">0</dd></div>
-          <div><dt><span data-en="Scores computed" data-ar="عدد التقييمات">Scores computed</span></dt><dd id="s-evals">0</dd></div>
-        </dl>
-      </div>
-      <div class="play-side">
-        <div class="field"><label for="p-preset"><span data-en="Example sequences" data-ar="تسلسلات جاهزة">Example sequences</span></label><select id="p-preset"></select></div>
-        <div class="field"><label for="play-seqs"><span data-en="Or type your own (one per line, 2 to 6)" data-ar="أو اكتب تسلسلاتك (سطر لكل تسلسل، من 2 إلى 6)">Or type your own (one per line, 2 to 6)</span></label><textarea id="play-seqs" rows="5" spellcheck="false" dir="ltr"></textarea><p id="play-error" class="error" role="alert"></p></div>
-        <div class="sliders">
-          <label><span data-en="Population" data-ar="عدد الأفراد">Population</span> <output id="v-pop"></output><input id="p-pop" type="range" min="20" max="200" step="10" value="100"></label>
-          <label><span data-en="Generations" data-ar="عدد الأجيال">Generations</span> <output id="v-gen"></output><input id="p-gen" type="range" min="10" max="100" step="5" value="50"></label>
-          <label><span data-en="Crossover probability" data-ar="احتمال التزاوج">Crossover probability</span> <output id="v-cx"></output><input id="p-cx" type="range" min="0" max="1" step="0.05" value="0.8"></label>
-          <label><span data-en="Mutation probability" data-ar="احتمال الطفرة">Mutation probability</span> <output id="v-mu"></output><input id="p-mu" type="range" min="0" max="0.5" step="0.01" value="0.01"></label>
-          <label><span data-en="Speed" data-ar="السرعة">Speed</span> <input id="p-speed" type="range" min="1" max="20" step="1" value="6"></label>
-        </div>
-        <div class="row">
-          <label class="check"><input type="checkbox" id="p-hybrid"> <span data-en="Hybrid start: 20% of the first generation comes from a progressive alignment" data-ar="بداية هجينة: 20% من الجيل الأول من محاذاة تدريجية">Hybrid start: 20% of the first generation comes from a progressive alignment</span></label>
-        </div>
-        <div class="row seed"><label for="p-seed"><span data-en="Seed" data-ar="البذرة">Seed</span></label><input id="p-seed" type="number" min="1" max="99999" value="1" dir="ltr"><button type="button" class="btn ghost" id="btn-seed"><span data-en="New random seed" data-ar="بذرة عشوائية جديدة">New random seed</span></button></div>
-        <div class="buttons">
-          <button type="button" class="btn primary" id="btn-run" aria-pressed="false"><span data-en="▶ Run" data-ar="▶ تشغيل">▶ Run</span></button>
-          <button type="button" class="btn ghost" id="btn-step"><span data-en="Step ›" data-ar="خطوة ›">Step ›</span></button>
-          <button type="button" class="btn ghost" id="btn-reset"><span data-en="↻ Reset" data-ar="↻ إعادة">↻ Reset</span></button>
-          <button type="button" class="btn ghost" id="btn-compare"><span data-en="Compare random vs hybrid" data-ar="قارن العشوائي بالهجين">Compare random vs hybrid</span></button>
-          <button type="button" class="btn ghost" id="btn-mu"><span data-en="Try mutation 0.2" data-ar="جرّب طفرة 0.2">Try mutation 0.2</span></button>
-        </div>
-      </div>
+  <section class="sec" id="problem">
+    <p class="kicker" data-en="The problem" data-ar="المشكلة"></p>
+    <h2 data-en="Proteins are strings of letters. Related ones look alike, once you line them up." data-ar="البروتينات سلاسل من الحروف. والمتقاربة منها تتشابه حين نرتّبها فوق بعضها."></h2>
+    <p class="body" data-en="A protein is a chain of amino acids, written as letters. Two related proteins rarely have the same length, because evolution inserts and deletes letters over time. To compare them we slide letters apart with <b>gaps</b> until matching ones share a column." data-ar="البروتين سلسلة من الأحماض الأمينية تُكتب بحروف. ونادراً ما يتساوى طول بروتينين متقاربين، لأن التطور يُدخل حروفاً ويحذفها مع الزمن. ولنقارنهما نُباعد الحروف بـ<b>فراغات</b> حتى تقف المتطابقة في عمود واحد."></p>
+    <div class="demo">
+      <div class="mini" id="mini" aria-hidden="true"></div>
+      <p class="mini-note" id="mini-note" role="status"></p>
+      <button class="btn" id="mini-btn"></button>
     </div>
-    <div class="play-lower">
-      <div class="card"><h3><span data-en="Best alignment so far" data-ar="أفضل محاذاة حتى الآن">Best alignment so far</span></h3><div id="best-grid"></div><p class="small"><span data-en="Green columns earn points, red columns lose points, dashed tiles are gaps. The number under each column is its score." data-ar="الأعمدة الخضراء تكسب نقاطًا والحمراء تخسر، والبلاط المتقطع فراغات. الرقم تحت كل عمود هو نتيجته.">Green columns earn points, red columns lose points, dashed tiles are gaps. The number under each column is its score.</span></p></div>
-      <div class="card"><h3><span data-en="Fitness over the generations" data-ar="اللياقة عبر الأجيال">Fitness over the generations</span></h3><canvas id="play-chart" role="img" aria-label="Line chart of best and average fitness" data-aria-en="Line chart of best and average fitness" data-aria-ar="رسم خطي للياقة الأفضل والمتوسطة"></canvas><ul class="legend2" id="chart-legend"></ul><p id="compare-note" class="small"></p></div>
-      <div class="card"><h3><span data-en="What happened" data-ar="ما الذي حدث">What happened</span></h3><ul class="log" id="play-log"></ul></div>
-    </div>
-  </div>
-</section>
+  </section>
 
-<section id="speed" class="band">
-  <div class="wrap"><h2><span data-en="How fast is it? Complexity" data-ar="ما سرعتها؟ التعقيد الحسابي">How fast is it? Complexity</span></h2><div id="speed-body"></div></div>
-</section>
+  <section class="sec">
+    <p class="kicker" data-en="Why it matters" data-ar="لماذا يهمّ"></p>
+    <h2 data-en="Aligned proteins show what evolution decided to keep." data-ar="البروتينات المرتّبة تُظهر ما قرّر التطور الاحتفاظ به."></h2>
+    <div class="prose">
+      <p data-en="A column that stays the same across many species marks a part that probably cannot change without breaking the protein. Alignments are the first step towards family trees of species, towards predicting a protein's structure, and towards finding drug targets." data-ar="العمود الذي يبقى كما هو عبر أنواع كثيرة يدل على جزء لا يمكن تغييره غالباً دون أن ينكسر البروتين. والمحاذاة هي الخطوة الأولى نحو أشجار القرابة بين الأنواع، وتوقع بنية البروتين، والبحث عن أهداف الأدوية."></p>
+      <p data-en="The catch: finding the best-scoring alignment of many sequences is an NP-hard problem, so the number of candidates explodes. Instead of checking them all, we can <b>evolve</b> good ones." data-ar="لكن المشكلة أن إيجاد أعلى محاذاة درجةً لعدد كبير من التسلسلات مسألة صعبة (NP-hard) فيتضخم عدد الاحتمالات. وبدل فحصها كلها نستطيع أن <b>نطوّر</b> الجيدة منها."></p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="kicker" data-en="The research" data-ar="البحث"></p>
+    <h2 data-en="A genetic algorithm that breeds alignments." data-ar="خوارزمية جينية تُنتج المحاذاات بالتناسل."></h2>
+    <div class="prose">
+      <p data-en="Manish Kumar's 2015 paper in the EXCLI Journal keeps a population of <bdi>100</bdi> candidate alignments for <bdi>50</bdi> generations. Each alignment is scored with the <b>PAM250</b> table. Better ones are paired as parents and mate with probability <bdi>0.8</bdi> using one of <b>two crossover</b> operators. Each child mutates with probability <bdi>0.01</bdi> using one of <b>four mutation</b> operators." data-ar="تحتفظ ورقة Manish Kumar المنشورة عام 2015 في مجلة EXCLI بمجتمع من <bdi>100</bdi> محاذاة مرشّحة لمدة <bdi>50</bdi> جيلاً. تُقيَّم كل محاذاة بجدول <b>PAM250</b>. ويُقرَن الأفضل منها كآباء يتزاوجون باحتمال <bdi>0.8</bdi> بأحد <b>عاملَي تزاوج</b>. ويُطفَّر كل ابن باحتمال <bdi>0.01</bdi> بأحد <b>أربعة عوامل طفرة</b>."></p>
+      <p data-en="The next generation keeps the best <bdi>60%</bdi> of the parents and the best <bdi>40%</bdi> of the children. Repeat, and the population climbs towards better and better alignments." data-ar="ويحتفظ الجيل التالي بأفضل <bdi>60%</bdi> من الآباء وأفضل <bdi>40%</bdi> من الأبناء. كرّر الأمر فيصعد المجتمع نحو محاذاات أفضل فأفضل."></p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <p class="kicker" data-en="How you will learn it" data-ar="كيف ستتعلّمها"></p>
+    <h2 data-en="You do every step, one level at a time." data-ar="تنفّذ كل خطوة بنفسك، مستوى بعد مستوى."></h2>
+    <p class="body" data-en="Each level shows the move once, then hands the 3D board to you. Drag letters, cut parents, sort individuals. There are no quizzes: the board tells you whether it worked." data-ar="كل مستوى يريك الحركة مرة واحدة ثم يسلّمك اللوحة ثلاثية الأبعاد. اسحب الحروف، اقطع الآباء، رتّب الأفراد. لا توجد أسئلة اختيار: اللوحة نفسها تخبرك إن نجحت."></p>
+    <ol class="route" id="route"></ol>
+    <div class="cta" style="margin-top:40px"><button class="btn primary" data-start data-en="Start the game" data-ar="ابدأ اللعبة"></button></div>
+  </section>
+
+  <footer class="foot">
+    <p data-en="Algorithm and research: <a href='https://doi.org/10.17179/excli2015-302' target='_blank' rel='noopener'>Manish Kumar, “An enhanced algorithm for multiple sequence alignment of protein sequences using genetic algorithm”, EXCLI Journal 14:1232–1255 (2015)</a>, licensed CC BY 4.0. All credit for the algorithm belongs to its author; this site only explains it." data-ar="الخوارزمية والبحث: <a href='https://doi.org/10.17179/excli2015-302' target='_blank' rel='noopener'>Manish Kumar، «An enhanced algorithm for multiple sequence alignment of protein sequences using genetic algorithm»، EXCLI Journal 14:1232–1255 (2015)</a>، بترخيص CC BY 4.0. كل الفضل في الخوارزمية لصاحبها، وهذا الموقع يشرحها فقط."></p>
+    <p data-en="Built by <a href='https://github.com/Abdullatif-kh/msa-evolution' target='_blank' rel='noopener'>Abdullatif Al-Khanbashi</a> for an Algorithms and Complexity course. Three.js (MIT), PAM250, Inter, Geist Mono and Readex Pro (OFL)." data-ar="بناه <a href='https://github.com/Abdullatif-kh/msa-evolution' target='_blank' rel='noopener'>Abdullatif Al-Khanbashi</a> لمقرر الخوارزميات والتعقيد. Three.js (MIT) وPAM250 وخطوط Inter وGeist Mono وReadex Pro (OFL)."></p>
+  </footer>
 </main>
 
-<footer id="credits" class="foot"><div class="wrap" id="foot-body"></div></footer>
+<div class="game" id="game" hidden>
+  <div class="prog" id="prog"></div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="labels" id="labels"></div>
+    <div class="hud" id="hud"></div>
+    <div class="tools" id="tools"></div>
+  </div>
+  <div class="dock" id="dock">
+    <div class="dock-main">
+      <div class="mode" id="d-mode"></div>
+      <h3 id="d-title"></h3>
+      <p id="d-text"></p>
+      <div class="goal" id="d-goal" hidden></div>
+      <div class="ctl" id="d-ctl"></div>
+    </div>
+    <div class="dock-act" id="d-act"></div>
+  </div>
+</div>
 
-<noscript><p style="padding:24px">MSA Evolution needs JavaScript and WebGL to draw its 3D lesson. | يحتاج هذا الدرس إلى JavaScript وWebGL لرسم المشاهد ثلاثية الأبعاد.</p></noscript>
+<noscript><p style="padding:24px">This page needs JavaScript and WebGL.</p></noscript>
 <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>

@@ -1,12 +1,13 @@
-// Offline cache: every file the page needs is fetched once at install, so the lesson works with no network.
-const VERSION = "msa-v1";
+// Offline cache: every file the page needs is fetched once at install, so the whole game works with no network.
+const VERSION = "msa-v2";
 const FILES = [
   "./", "index.html", "assets/css/styles.css", "assets/favicon.svg",
-  "assets/js/app.js", "assets/js/content.js", "assets/js/ga.js", "assets/js/i18n.js", "assets/js/lesson.js", "assets/js/play.js", "assets/js/three-kit.js",
+  "assets/js/app.js", "assets/js/board3d.js", "assets/js/game.js", "assets/js/ga.js", "assets/js/i18n.js", "assets/js/kit.js",
+  "assets/js/levels-a.js", "assets/js/levels-b.js", "assets/js/run.js",
   "assets/vendor/three.module.min.js",
-  "assets/fonts/almarai-400.woff2", "assets/fonts/almarai-700.woff2", "assets/fonts/archivo-700.woff2",
-  "assets/fonts/inter-400.woff2", "assets/fonts/inter-600.woff2", "assets/fonts/inter-700.woff2",
-  "assets/fonts/jetbrains-mono-500.woff2", "assets/fonts/jetbrains-mono-700.woff2",
+  "assets/fonts/inter-400-latin.woff2", "assets/fonts/inter-500-latin.woff2", "assets/fonts/inter-600-latin.woff2",
+  "assets/fonts/inter-display-medium-latin.woff2", "assets/fonts/inter-display-semibold-latin.woff2",
+  "assets/fonts/geist-mono-400-latin.woff2", "assets/fonts/geist-mono-500-latin.woff2", "assets/fonts/readex-pro-arabic.woff2",
 ];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
