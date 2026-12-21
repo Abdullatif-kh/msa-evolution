@@ -6,6 +6,8 @@ I built it to explain the algorithm to my classmates in an Algorithms and Comple
 
 ![Introduction](docs/01-intro.webp)
 
+**Play it:** https://abdullatif-kh.github.io/msa-evolution/
+
 ## Credit and copyright
 
 The algorithm taught here is **not mine**. It was developed by **Manish Kumar** and published as:
@@ -40,6 +42,7 @@ The first lesson step of each level is performed *for* you (watch), the second i
 | ![Choose parents](docs/05-choose-parents.webp) | ![Crossover](docs/06-crossover.webp) |
 | ![Mutation](docs/07-mutation.webp) | ![Next generation](docs/08-next-generation.webp) |
 | ![Evolve it](docs/09-evolve.webp) | ![What it costs](docs/10-cost.webp) |
+| ![Watch, then your turn](docs/02-watch.webp) | ![Level complete](docs/11-level-complete.webp) |
 
 ### Stars
 
@@ -71,7 +74,7 @@ One button switches the whole game to Arabic (right to left); numbers and sequen
 
 | | |
 |---|---|
-| ![Arabic](docs/11-arabic.webp) | ![Phone](docs/12-phone.webp) |
+| ![Arabic](docs/12-arabic.webp) | ![Phone](docs/13-phone.webp) |
 
 ## Where this differs from the paper
 
