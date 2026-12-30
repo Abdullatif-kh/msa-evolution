@@ -6,7 +6,7 @@ I built it to explain the algorithm to my classmates in an Algorithms and Comple
 
 ![Introduction](docs/01-intro.webp)
 
-**Play it:** https://abdullatif-kh.github.io/msa-evolution/
+**Play it:** https://msa.abdullatifkh.com
 
 ## Credit and copyright
 
@@ -16,7 +16,7 @@ The algorithm taught here is **not mine**. It was developed by **Manish Kumar** 
 
 The paper is open access under CC BY 4.0. All rights to the algorithm belong to its author. This project is an independent teaching aid, not affiliated with the author or the journal. The game design, the worked example, the code and the 3D scenes are my own work.
 
-Also used: the PAM250 matrix (Dayhoff et al.), [Three.js](https://threejs.org) (MIT, vendored in `assets/vendor`), and the fonts Inter, Geist Mono and Readex Pro (SIL OFL).
+Also used: the PAM250 matrix (Dayhoff et al.), [Three.js](https://threejs.org) (MIT, vendored in `assets/vendor`), the font [Zain](https://fonts.google.com/specimen/Zain) (SIL OFL), and the cytochrome c sequences on the first page from [UniProt](https://www.uniprot.org) (P99999, P67881, P84029, P00044, P00068; CC BY 4.0).
 
 ## How the game teaches
 
@@ -26,12 +26,12 @@ A first version of this site was an explainer with quiz questions, and it taught
 |---|---|---|
 | 1. Line them up | Slide letters into gaps until three columns turn green | Why sequences need gaps |
 | 2. Score it | Slide letters to push the fitness from −28 to 15 or more; tap a column to see its pair scores | Sum-of-pairs fitness, PAM250, gap penalties |
-| 3. Choose parents | Drag the two best of four boards into the PARENTS box | Selection (best 60%) |
+| 3. Choose parents | Drag the two best of four boards into the Parents box | Selection (best 60%) |
 | 4. Crossover | Drag a cut handle across the parents and watch the children's fitness change; switch between the two operators | Crossover I and II |
 | 5. Mutation | Try the four operators on a child and keep the best one | Exchange, Reverse, Position, Inverse |
 | 6. Next generation | Drag boards into the next-generation stack: best 2 parents and best 2 children | The 60/40 rule |
 | 7. Evolve it | Watch a real run build up as a 3D wall and press Stop when it stops improving | Convergence and stopping rules |
-| 8. What it costs | Move three sliders and see the cost as a 3D block until the hybrid start loses | Complexity |
+| 8. What it costs | Move three sliders and see the cost as a 3D block until the head start (the hybrid) loses | Complexity |
 | 9. Lab | Run the real algorithm on your own sequences | Everything together |
 
 The first lesson step of each level is performed *for* you (watch), the second is yours (play). The levels use the paper's worked example (S1 = AGCT, S2 = AGRT, S3 = ACRT), computed by hand in the course report. `node tools/verify.mjs` checks the engine against every number in it: fitness 13 / 7 / −1, both crossover children (7 and 13), and the four mutation results (15, 5, 7, −10).
@@ -53,8 +53,8 @@ Every level shows its star rule while you play, and the finish card explains the
 - **Colour carries one meaning each**: blue guides and selects, green is good, amber is a gap, red is bad.
 - **The 3D is interactive**: orbit by dragging, double-click to reset, drag letters, boards and cut handles.
 - **No navigation bar**: the only way forward is the game's progress line. Levels unlock as you finish them.
-- **The visual identity** follows my other project, Quanta: black surfaces, thin rings, Inter and Geist Mono.
-- **Everything loads once at the start** (fonts, textures, Three.js) and is cached by a service worker for offline play.
+- **The colours come from biology**: the four traces of a sequencing chart, on pale leaf green by day and deep green by night. The same four mark the bases of the DNA strand on the first page.
+- **The first page never waits.** It is complete without Three.js. The game loads quietly behind it, and a service worker keeps everything for offline play.
 
 ## The course report
 
@@ -79,7 +79,7 @@ The improvement idea seeds 20% of the first generation with a progressive alignm
 
 ## Arabic and phones
 
-One button switches the whole game to Arabic (right to left); numbers and sequences stay left to right. Layouts adapt to phones in portrait.
+One button switches the whole game to Arabic (right to left); numbers and sequences stay left to right. Another switches between day and night. Layouts adapt to phones.
 
 | | |
 |---|---|
@@ -112,6 +112,10 @@ Then open `http://localhost:8000` in a browser with WebGL. Handy URL options: `?
 index.html              introduction page and game shell
 sw.js                   offline cache
 assets/css/styles.css   styles
+assets/js/app.js        the first page, language, progress and Start
+assets/js/dna.js        the DNA strand (plain canvas)
+assets/js/theme.js      day and night
+assets/js/play.js       loads the game
 assets/js/ga.js         the algorithm (no DOM)
 assets/js/board3d.js    3D stage and boards (Three.js)
 assets/js/game.js       level runner and dock
@@ -120,7 +124,11 @@ assets/js/levels-b.js   levels 5-9
 assets/js/run.js        the generation wall and chart
 assets/js/kit.js        shared helpers
 tools/verify.mjs        checks ga.js against the worked example
+tools/version.py        checks and raises the version number
+wrangler.jsonc          hosting on Cloudflare
 ```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to change things, and [CHANGELOG.md](CHANGELOG.md) lists what changed.
 
 ## License
 
