@@ -44,7 +44,7 @@ function drawTile(ch, st) {
   g.textBaseline = "alphabetic";
   if (ch === "-") g.fillRect(S / 2 - 16, S / 2 - 4, 32, 8);
   else {
-    g.font = '700 84px "Zain", sans-serif';
+    g.font = '600 78px "Geologica", sans-serif';
     const b = g.measureText(ch);
     g.fillText(ch, S / 2, S / 2 + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2);
   }
@@ -54,7 +54,7 @@ function drawTile(ch, st) {
   return tex;
 }
 export async function preloadTiles() {
-  try { await document.fonts.load('700 84px "Zain"', "A"); } catch {}
+  try { await document.fonts.load('600 78px "Geologica"', "A"); } catch {}
 }
 const tex = (ch, st) => {
   const k = themeName() + ch + st;
@@ -167,10 +167,10 @@ export class Stage {
   frame(b, o = {}) {
     this.bounds = b;
     this.fo = { padTop: o.padTop, padBottom: o.padBottom };
-    let padTop = o.padTop ?? (this.w < 760 ? 0.2 : 0.16);
+    let padTop = o.padTop ?? 0.12;
     const padBot = o.padBottom ?? 0.08;
-    // the buttons, and on phones the numbers too, sit over the top of the stage: keep the scene clear of them
-    const hud = this.canvas.parentElement.querySelector(".hud"), top = this.w < 760 && hud ? hud.offsetTop + hud.offsetHeight + 10 : 66;
+    // on phones the numbers sit in a row over the top of the stage: keep the scene clear of them
+    const hud = this.canvas.parentElement.querySelector(".hud"), top = hud && getComputedStyle(hud).display === "flex" ? hud.offsetTop + hud.offsetHeight + 8 : 0;
     if (top && this.h > top + 120) padTop = Math.max(padTop, this.h / (this.h - top) - 1);
     const bw = (b.x1 - b.x0) * 1.06 + 0.3, bh0 = b.y1 - b.y0;
     const bh = bh0 * (1 + padTop + padBot) + 0.3;

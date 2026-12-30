@@ -10,8 +10,8 @@
     try { l = l || localStorage.getItem("msa-lang"); th = localStorage.getItem("msa-theme"); } catch (e) {}
     l = l || ((navigator.language || "en").toLowerCase().indexOf("ar") === 0 ? "ar" : "en");
     d.lang = l; d.dir = l === "ar" ? "rtl" : "ltr"; d.dataset.theme = th === "dark" ? "dark" : "light";
-    [400, 700, 800].forEach(function (w) {
-      document.write('<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/zain-' + w + (l === "ar" ? "-arabic" : "-latin") + '.woff2">');
+    ["geologica-latin-400", "geologica-latin-600"].concat(l === "ar" ? ["plex-arabic-400", "plex-arabic-600"] : []).forEach(function (f) {
+      document.write('<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/' + f + '.woff2">');
     });
   })(document.documentElement);
 </script>
@@ -26,8 +26,13 @@
 </head>
 <body>
 <main id="intro">
-  <header class="intro-top">
+  <header class="intro-top" id="top">
     <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2.4"/><rect class=m x="12" y="2" width="8" height="8" rx="2.4"/><rect x="22" y="2" width="8" height="8" rx="2.4"/><rect class=m x="12" y="12" width="8" height="8" rx="2.4"/><rect x="22" y="12" width="8" height="8" rx="2.4"/><rect x="2" y="22" width="8" height="8" rx="2.4"/><rect class=m x="12" y="22" width="8" height="8" rx="2.4"/></svg>MSA Evolution</span>
+    <nav>
+      <a href="#example" data-ar="المثال">Example</a>
+      <a href="#steps" data-ar="الخطوات">Steps</a>
+    </nav>
+    <button class="btn primary" data-start data-ar="ابدأ اللعبة">Start the game</button>
     <button class="icon-btn" data-theme-btn aria-label="Day or night"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg></button>
     <button class="icon-btn" id="intro-lang" data-ar="English">العربية</button>
   </header>
@@ -43,7 +48,7 @@
   </section>
   <script src="assets/js/dna.js"></script>
 
-  <div class="band"><section class="sec">
+  <div class="band"><section class="sec" id="example">
     <h2 data-ar="هذا البروتين عندك وعند القمح.">You share this protein with wheat.</h2>
     <p class="body" data-ar="السيتوكروم c يساعد الخلايا على إنتاج الطاقة. الحروف الخضراء واحدة عند الخمسة.">Cytochrome c helps cells make energy. The green letters are the same in all five.</p>
     <div class="species">
@@ -67,7 +72,7 @@
     </div>
   </section>
 
-  <div class="band"><section class="sec">
+  <div class="band"><section class="sec" id="steps">
     <h2 data-ar="تعلّمها في تسع خطوات.">Learn it in nine steps.</h2>
     <div class="steps">
       <div class="stage-row"><h3 data-ar="اصنع ترتيباً">Make an alignment</h3><ol start="1">
@@ -106,18 +111,21 @@
 </script>
 
 <div class="game" id="game" hidden>
-  <div class="prog" id="prog"></div>
+  <header class="bar">
+    <button class="icon-btn" id="exit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="bar-name" id="bar-name"></div>
+    <div class="prog" id="prog"></div>
+    <div class="tools" id="tools"></div>
+  </header>
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
     <div class="labels" id="labels"></div>
     <div class="hud" id="hud"></div>
-    <div class="tools" id="tools"></div>
     <div class="win" id="win" hidden></div>
   </div>
   <div class="dock" id="dock">
     <div class="dock-main">
-      <div class="mode" id="d-mode"></div>
-      <h3 id="d-title"></h3>
+      <div class="dock-head"><div class="mode" id="d-mode"></div><h3 id="d-title"></h3></div>
       <p id="d-text"></p>
       <div class="goal" id="d-goal" hidden></div>
       <div class="rule" id="d-rule" hidden></div>

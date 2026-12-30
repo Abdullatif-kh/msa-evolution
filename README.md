@@ -16,7 +16,7 @@ The algorithm taught here is **not mine**. It was developed by **Manish Kumar** 
 
 The paper is open access under CC BY 4.0. All rights to the algorithm belong to its author. This project is an independent teaching aid, not affiliated with the author or the journal. The game design, the worked example, the code and the 3D scenes are my own work.
 
-Also used: the PAM250 matrix (Dayhoff et al.), [Three.js](https://threejs.org) (MIT, vendored in `assets/vendor`), the font [Zain](https://fonts.google.com/specimen/Zain) (SIL OFL), and the cytochrome c sequences on the first page from [UniProt](https://www.uniprot.org) (P99999, P67881, P84029, P00044, P00068; CC BY 4.0).
+Also used: the PAM250 matrix (Dayhoff et al.), [Three.js](https://threejs.org) (MIT, vendored in `assets/vendor`), the fonts [Geologica](https://fonts.google.com/specimen/Geologica) and [IBM Plex Sans Arabic](https://fonts.google.com/specimen/IBM+Plex+Sans+Arabic) (SIL OFL), and the cytochrome c sequences on the first page from [UniProt](https://www.uniprot.org) (P99999, P67881, P84029, P00044, P00068; CC BY 4.0).
 
 ## How the game teaches
 
@@ -52,7 +52,7 @@ Every level shows its star rule while you play, and the finish card explains the
 
 - **Colour carries one meaning each**: blue guides and selects, green is good, amber is a gap, red is bad.
 - **The 3D is interactive**: orbit by dragging, double-click to reset, drag letters, boards and cut handles.
-- **No navigation bar**: the only way forward is the game's progress line. Levels unlock as you finish them.
+- **One bar at the top of the game**: the nine steps, language, and day or night. Levels unlock as you finish them.
 - **The colours come from biology**: the four traces of a sequencing chart, on pale leaf green by day and deep green by night. The same four mark the bases of the DNA strand on the first page.
 - **The first page never waits.** It is complete without Three.js. The game loads quietly behind it, and a service worker keeps everything for offline play.
 

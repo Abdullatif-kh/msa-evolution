@@ -16,13 +16,16 @@ What changed in each version, newest first. The numbers follow [VERSIONING.md](V
 
 ### Changed
 - The first page shows at once, with no loading bar. The game loads quietly behind it.
-- New colours, and one font for both languages: Zain.
+- New colours, and new fonts: Geologica for English and IBM Plex Sans Arabic for Arabic.
+- One bar at the top of the game with the nine steps by number.
+- On phones the letters are smaller, and never under 16px.
+- On a phone held sideways the instructions stand beside the board.
 - Shorter and simpler instructions in every level, in English and Arabic.
 - On phones the score in "Next generation" sits above its board and no longer covers it.
 
 ### Fixed
 - Changing the language on the first page could stop the game from opening.
-- Buttons at the top could cover the title of the third box in "Next generation".
+- Buttons at the top no longer cover the board.
 
 ## 1.0.0 (2026-12-21)
 

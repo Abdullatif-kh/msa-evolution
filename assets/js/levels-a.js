@@ -129,7 +129,7 @@ export const L3 = {
       const bs = IND.map((rows, i) => { const b = new Board(S, rows, { names: false }); b.group.position.set(pos[i].x, pos[i].y, 0); return b; });
       const z = port ? zone(g, 0, -3.6, 11.4, 4.4, ["Parents", "الآباء"], true) : zone(g, 5.8, 0.3, 7.6, 8.8, ["Parents", "الآباء"]);
       frameAll(g, [...bs, z.rect()]);
-      const tags = bs.map((b, i) => nameTag(g, b, [`Individual ${i + 1}`, `الفرد ${i + 1}`], 0.58));
+      const tags = bs.map((b, i) => nameTag(g, b, [`Individual ${i + 1}`, `الفرد ${i + 1}`]));
       await g.say(["Start with many guesses", "ابدأ بتخمينات كثيرة"], ["The algorithm keeps a group of alignments, called a <b>population</b>. The paper uses 100. Here are 3.", "تحتفظ الخوارزمية بمجموعة ترتيبات اسمها <b>المجتمع</b>. البحث يستعمل 100، وهنا 3."], { next: true });
       const pills = bs.map((b) => fitPill(g, b, null));
       tags.forEach((t) => t.remove());
@@ -222,7 +222,7 @@ export const L4 = {
     };
     const ty = (b) => b.height * SC;
     const KID = [[0, 0], [0, 0]];
-    const port = S.camera.aspect < 1.15;
+    const port = S.camera.aspect < 1.15 || S.w < 560;
     // phones need the columns closer together so the boards stay as large as possible
     const xP = port ? -3.5 : -6.2, xC = port ? 3.5 : 6.2, yT = 2.5, yB = -2.5, cT = 2.5, cB = -2.5;
     const kidBox = (w) => ({ x0: xC - (port ? 2.8 : w), x1: xC + (port ? 2.8 : w), y0: yB - 2, y1: yT + 2 });

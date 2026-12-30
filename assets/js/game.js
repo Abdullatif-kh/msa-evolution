@@ -15,7 +15,7 @@ export class Game {
     this.levels = levels;
     this.onExit = onExit;
     this.root = $("#game");
-    this.el = { prog: $("#prog"), mode: $("#d-mode"), title: $("#d-title"), text: $("#d-text"), goal: $("#d-goal"), rule: $("#d-rule"), ctl: $("#d-ctl"), act: $("#d-act"), dock: $("#dock"), hud: $("#hud"), tools: $("#tools"), labels: $("#labels"), win: $("#win") };
+    this.el = { prog: $("#prog"), mode: $("#d-mode"), title: $("#d-title"), text: $("#d-text"), goal: $("#d-goal"), rule: $("#d-rule"), ctl: $("#d-ctl"), act: $("#d-act"), dock: $("#dock"), hud: $("#hud"), tools: $("#tools"), name: $("#bar-name"), exit: $("#exit"), labels: $("#labels"), win: $("#win") };
     this.save = JSON.parse(localStorage.getItem(STORE) || "{}");
     this.unlockAll = new URLSearchParams(location.search).has("unlock");
     this.token = 0;
@@ -73,6 +73,8 @@ export class Game {
   }
   drawProg() {
     const p = this.el.prog;
+    this.el.name.textContent = t(...this.levels[this.i].name);
+    this.el.exit.setAttribute("aria-label", t("Leave the game", "اخرج من اللعبة"));
     p.innerHTML = "";
     this.levels.forEach((lv, i) => {
       const b = document.createElement("button");
@@ -81,6 +83,8 @@ export class Game {
       if (!this.unlocked(i)) b.classList.add("lock");
       b.setAttribute("aria-label", `${i + 1}. ${t(lv.name[0], lv.name[1])}`);
       b.title = `${i + 1}. ${t(lv.name[0], lv.name[1])}`;
+      b.innerHTML = `<bdi>${i + 1}</bdi><span>${t(...lv.name)}</span>`;
+      if (i === this.i) b.setAttribute("aria-current", "step");
       b.onclick = () => this.unlocked(i) && i !== this.i && this.run(i);
       p.appendChild(b);
     });
@@ -99,7 +103,7 @@ export class Game {
     };
     this.langBtn = mk("lang", "", () => setLang(state.lang === "ar" ? "en" : "ar"), "Language");
     mk("", document.querySelector("[data-theme-btn]").innerHTML, toggleTheme, "Day or night");
-    mk("view", "\u21BA", () => this.stage.resetView(), "Reset view");
+    mk("view", '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/></svg>', () => this.stage.resetView(), "Reset view");
     // restart the whole game: two taps, so the stars are never erased by accident
     this.restartBtn = mk("wide", "", () => {
       if (!this._rs) {
@@ -112,7 +116,7 @@ export class Game {
       this.restart();
     }, "Restart the game");
     this.paintRestart();
-    mk("", "\u2715", () => this.close(), "Close");
+    this.el.exit.onclick = () => this.close();
     this.langBtn.textContent = state.lang === "ar" ? "English" : "العربية";
   }
   paintRestart() { this.restartBtn.textContent = state.lang === "ar" ? "من البداية" : "Restart"; }
@@ -140,7 +144,7 @@ export class Game {
   render() {
     const d = this.d, e = this.el;
     e.dock.className = "dock " + (d.cls || "");
-    e.mode.innerHTML = `<b class="${d.mode === "you" ? "you" : ""}">${d.mode === "you" ? t("Your turn", "دورك") : d.mode === "done" ? t("Done", "تم") : t("Watch", "شاهد")}</b><span>${t(...this.levels[this.i].name)}</span><bdi>${this.i + 1}/${this.levels.length}</bdi>`;
+    e.mode.innerHTML = `<b class="${d.mode === "you" ? "you" : ""}">${d.mode === "you" ? t("Your turn", "دورك") : d.mode === "done" ? t("Done", "تم") : t("Watch", "شاهد")}</b>`;
     e.title.textContent = t(...d.title);
     e.text.innerHTML = t(...d.text);
     if (d.goal) {

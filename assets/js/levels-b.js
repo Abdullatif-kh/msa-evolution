@@ -116,14 +116,15 @@ export const L6 = {
     const sc = port ? 0.55 : 0.8;
     const bw = 5 * 1.08 * sc, bh = 3 * 1.08 * sc;
     // on phones the score sits above its board, and the columns move closer
-    const gapX = port ? 0.75 : 2.3, colX = [-(bw + gapX), 0, bw + gapX];
+    const side = !port && S.w < 760 ? 1.55 : 0.95; // room for the score beside a small board
+    const gapX = port ? 0.75 : side + 1.35, colX = [-(bw + gapX), 0, bw + gapX];
     const pitch = bh + (port ? 1.2 : 0.55), drop = port ? 0.28 : 0;
     const slotY = (n, i) => ((n - 1) / 2 - i) * pitch - drop;
     const sidePill = (b, f) => {
       const a = new THREE.Object3D();
-      if (port) a.position.set(0, b.height / 2 + 0.85, 0); else a.position.set(-b.width / 2 - 0.95, 0, 0);
+      if (port) a.position.set(0, b.height / 2 + 0.16, 0); else a.position.set(-b.width / 2 - side, 0, 0);
       b.group.add(a);
-      const l = S.label(a, `<bdi>${signed(f)}</bdi>`, `pill ${sign(f)}`);
+      const l = S.label(a, `<bdi>${signed(f)}</bdi>`, `${port ? "above " : ""}pill ${sign(f)}`);
       return l;
     };
     const mkBoard = (rows, x, y, f, kind) => {
@@ -137,7 +138,7 @@ export const L6 = {
     const heads = (n) => {
       const top = ((n - 1) / 2 + 0.5) * pitch + 0.6;
       const mk = (x, label) => { const a = new THREE.Object3D(); a.position.set(x, top, 0); S.add(a); return S.label(a, bi(...label), "zone"); };
-      mk(colX[0], ["Parents", "الآباء"]); mk(colX[1], ["Children", "الأبناء"]); mk(colX[2], ["Next generation", "الجيل التالي"]);
+      mk(colX[0], ["Parents", "الآباء"]); mk(colX[1], ["Children", "الأبناء"]); mk(colX[2], port ? ["Next", "التالي"] : ["Next generation", "الجيل التالي"]);
       return top;
     };
     await g.watch(async () => {
@@ -148,7 +149,7 @@ export const L6 = {
       const cb = kids.map((p, i) => mkBoard(p.rows, colX[1], slotY(3, i), p.f, "c"));
       const z = zone(g, colX[2], 0, bw + (port ? 0.4 : 1.2), 3 * pitch + 0.2, ["", ""]);
       z.label.remove();
-      frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : 1.7), x1: colX[2] + bw / 2 + 0.4, y0: -1.5 * pitch, y1: 1.5 * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
+      frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : side + 0.75), x1: colX[2] + bw / 2 + 0.4, y0: -1.5 * pitch, y1: 1.5 * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
       await g.say(["Parents and children", "الآباء والأبناء"], ["Now there are two groups. Both want a place in the next generation.", "عندنا الآن مجموعتان، وكلتاهما تريد مكاناً في الجيل التالي."], { next: true });
       const order = [1, 2, 0];
       await Promise.all([...pb.map((b, i) => S.tween(b.group, { y: slotY(3, order.indexOf(i)) }, 700, ease.inout)), S.tween(cb[1].group, { y: slotY(3, 0) }, 700, ease.inout), S.tween(cb[0].group, { y: slotY(3, 1) }, 700, ease.inout)]);
@@ -195,7 +196,7 @@ export const L6 = {
     };
     shP.forEach((p, i) => mk(p, 0, i, "p"));
     shK.forEach((p, i) => mk(p, 1, i, "c"));
-    frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : 1.7), x1: colX[2] + bw / 2 + 0.4, y0: -(N / 2) * pitch, y1: (N / 2) * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
+    frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : side + 0.75), x1: colX[2] + bw / 2 + 0.4, y0: -(N / 2) * pitch, y1: (N / 2) * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
     const slotOf = (k) => ({ x: colX[2], y: slotY(N, k) });
     const home = (b) => S.tween(b.group, { x: b.home.x, y: b.home.y }, 350, ease.out);
     const put = (b) => {
@@ -378,7 +379,7 @@ export const L8 = {
     g.you(["Make the head start a bad deal", "اجعل البداية المتقدمة خاسرة"], ["Move the sliders until the head start costs <b>more</b> than the plain run.", "حرّك المنزلقات حتى تكلّف البداية المتقدمة <b>أكثر</b> من التشغيل العادي."]);
     g.starRule([14, 40], ["slider moves", "حركات منزلق"]);
     g.goal(["Head start \u00F7 plain run", "المتقدمة \u00F7 العادي"], ratio(), 1, (v) => v.toFixed(2));
-    g.controls(slide("N", ["Sequences N", "التسلسلات N"], 2, 12, 1) + slide("L", ["Length L", "الطول L"], 10, 600, 10) + slide("P", ["Population P", "المجتمع P"], 10, 200, 10));
+    g.controls(slide("N", ["Proteins N", "العدد N"], 2, 12, 1) + slide("L", ["Length L", "الطول L"], 10, 600, 10) + slide("P", ["Group P", "المجتمع P"], 10, 200, 10));
     g.el.ctl.oninput = (e) => {
       const k = e.target.dataset.k;
       if (!k) return;

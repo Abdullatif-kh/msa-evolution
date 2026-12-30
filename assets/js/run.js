@@ -49,7 +49,7 @@ export class RunView {
   frame() {
     const N = this.p.population, w = N * 0.1 + 1;
     const port = this.S.camera.aspect < 1.15;
-    this.S.frame({ x0: port ? -11.5 : -13.5, x1: port ? 11.5 : 13.5, y0: port ? -1 : -4.5, y1: 10 }, { padTop: 0.12, padBottom: 0.0 });
+    this.S.frame({ x0: port ? -11.5 : -13.5, x1: port ? 11.5 : 13.5, y0: port ? -1 : -4.5, y1: 10 }, { padTop: 0.12, padBottom: port ? 0 : 0.1 });
     this.S.yawT = -0.28; this.S.pitchT = 0.4; this.S.userMoved = true;
   }
   mount() {

@@ -62,6 +62,12 @@ function webgl() {
   try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
 
+// the top bar: a line under it once the page moves, and Start once the first one is out of sight
+function bar() {
+  $("#top").classList.toggle("stuck", scrollY > 4);
+  $("#top").classList.toggle("past", $(".hero-copy [data-start]").getBoundingClientRect().bottom < 60);
+}
+
 // ---------- start ----------
 document.documentElement.lang = state.lang;
 paintBar();
@@ -69,6 +75,8 @@ paint();
 onLang(paint);
 $("#intro-lang").onclick = () => setLang(state.lang === "ar" ? "en" : "ar");
 $$("[data-theme-btn]").forEach((b) => (b.onclick = toggleTheme));
+addEventListener("scroll", bar, { passive: true });
+bar();
 $("#mini-btn").onclick = () => { gap = !gap; mini(); };
 if (!webgl()) {
   say(t("The game needs WebGL, which this browser has turned off.", "تحتاج اللعبة إلى WebGL، وهو معطّل في هذا المتصفح."));

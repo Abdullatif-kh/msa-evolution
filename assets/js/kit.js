@@ -18,18 +18,18 @@ export function frameAll(g, items, pad = 0.4, o) {
 // A small pill pinned above a board: its fitness.
 export function fitPill(g, board, f, o = {}) {
   const a = new THREE.Object3D();
-  a.position.set(0, board.height / 2 + 0.62, 0);
+  a.position.set(0, board.height / 2 + 0.14, 0);
   board.group.add(a);
   const html = (v) => (o.name ? `${bi(...o.name)}&nbsp; ` : "") + (v == null ? "?" : `<bdi>${signed(v)}</bdi>`);
-  const l = g.stage.label(a, html(f), f == null ? "pill" : `pill ${sign(f)}`);
-  l.show = (v) => { l.set(html(v)); l.style(`pill ${sign(v)}`); };
+  const l = g.stage.label(a, html(f), f == null ? "above pill" : `above pill ${sign(f)}`);
+  l.show = (v) => { l.set(html(v)); l.style(`above pill ${sign(v)}`); };
   return l;
 }
-export function nameTag(g, board, name, dy = 0.62) {
+export function nameTag(g, board, name, dy = 0.14) {
   const a = new THREE.Object3D();
   a.position.set(0, board.height / 2 + dy, 0);
   board.group.add(a);
-  return g.stage.label(a, bi(...name), "zone");
+  return g.stage.label(a, bi(...name), "above zone");
 }
 
 // The breakdown of one column, shown in the HUD: every pair and what it scored.

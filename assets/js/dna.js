@@ -77,7 +77,7 @@
         }
         if (o.z > 0.1) {
           g.globalAlpha = Math.min(1, (o.z - 0.1) * 4);
-          g.font = `800 ${R * 0.2 * o.mid[3]}px Zain, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
+          g.font = `600 ${R * 0.19 * o.mid[3]}px Geologica, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle";
           g.fillStyle = mix(col.ink, o.c, 0); g.fillText(o.ch, o.mid[0], o.mid[1] + R * 0.01); g.globalAlpha = 1;
         }
       }
