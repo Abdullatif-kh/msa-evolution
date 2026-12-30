@@ -1,6 +1,6 @@
 // Levels 1-4: line things up, score an alignment, choose parents, cross them over.
 import * as ga from "./ga.js";
-import { Board, THREE, signed, sign, ease, PITCH } from "./board3d.js";
+import { Board, THREE, signed, sign, ease, PITCH, themed } from "./board3d.js";
 import { bi } from "./i18n.js";
 import { suggestMove, EX, IND, frameAll, fitPill, nameTag, inspectHtml, zone, grid, distinctIndividuals, shuffle } from "./kit.js";
 
@@ -9,11 +9,11 @@ const starsBy = (g, great, good) => Math.max(1, (great ? 3 : good ? 2 : 1) - (g.
 // Show the next useful move on a sliding board: the letter glows and its destination slot lights up.
 const slideHint = (g, b, score, names = ["S1", "S2", "S3"]) => {
   const m = suggestMove(b.rows, score);
-  if (!m) { g.setText(["Nothing nearby helps. Press the reset arrow or replay, then try a different first move.", "لا يوجد ما يفيد قريباً. أعد المحاولة وجرّب حركة أولى مختلفة."]); return; }
+  if (!m) { g.setText(["No single move helps now. Try moving another letter first.", "لا توجد حركة واحدة تفيد الآن. جرّب تحريك حرف آخر أولاً."]); return; }
   b.hintMove = m;
   b.select(null);
   const ch = b.rows[m.r][m.c], n = Math.abs(m.to - m.c), right = m.to > m.c;
-  g.setText([`Slide the glowing <b>${ch}</b> in <b>${names[m.r]}</b> ${n} step${n > 1 ? "s" : ""} to the <b>${right ? "right" : "left"}</b>, into the lit slot.`, `أزلق الحرف المتوهج <b>${ch}</b> في <b>${names[m.r]}</b> ${n === 1 ? "خطوة" : n + " خطوات"} نحو <b>${right ? "اليمين" : "اليسار"}</b>، إلى الخانة المضاءة.`]);
+  g.setText([`Slide the blue <b>${ch}</b> ${n} step${n > 1 ? "s" : ""} to the <b>${right ? "right" : "left"}</b>.`, `حرّك الحرف الأزرق <b>${ch}</b> ${n === 1 ? "خطوة" : n + " خطوات"} إلى <b>${right ? "اليمين" : "اليسار"}</b>.`]);
 };
 
 // ======================================================================================
@@ -35,21 +35,21 @@ export const L1 = {
       frameAll(g, [b]);
       b.group.scale.setScalar(0.85);
       S.tween(b.group, { s: 1 }, 600, ease.back);
-      await g.say(["Three proteins, one problem", "ثلاثة بروتينات ومشكلة واحدة"], ["Each row is a protein written as letters. They have different lengths and nothing lines up. <b>S1, S2, S3</b> are just their names.", "كل صف بروتين مكتوب بحروف. أطوالها مختلفة ولا شيء فيها متراصّ. <b>S1 وS2 وS3</b> مجرد أسماء لها."], { next: true });
+      await g.say(["Three proteins", "ثلاثة بروتينات"], ["Each row is a protein. Each letter is one of its building blocks.", "كل صف بروتين، وكل حرف واحد من مكوّناته."], { next: true });
       b.setStateRule((r, c, ch) => (ch === "-" && c < 6 ? "gaphot" : null));
-      await g.say(["We may only slide letters into gaps", "نستطيع فقط إزلاق الحروف إلى الفراغات"], ["When two proteins have the same letter in the same column, evolution probably kept it. We can't change letters or reorder them. We can only slide them into the dashed slots, called <b>gaps</b>.", "إذا كان لبروتينين الحرف نفسه في العمود نفسه فغالباً حافظ عليه التطور. لا نستطيع تغيير الحروف ولا ترتيبها، فقط نُزلقها إلى الخانات المتقطعة وتُسمّى <b>فراغات</b>."], { next: true });
+      await g.say(["Letters move only into gaps", "الحروف تتحرك إلى الفراغات فقط"], ["The dashed boxes are <b>gaps</b>. Letters keep their order.", "الخانات المتقطعة <b>فراغات</b>. وترتيب الحروف لا يتغيّر."], { next: true });
       b.setStateRule(rule);
-      g.say(["Watch: slide letters to line them up", "شاهد: نُزلق الحروف لنرتّبها"], ["Columns turn <b>green</b> when every row has the same letter there.", "يصبح العمود <b>أخضر</b> عندما يحمل كل صف الحرف نفسه فيه."]);
+      g.say(["Watch the columns", "راقب الأعمدة"], ["A column turns <b>green</b> when all its letters match.", "يصبح العمود <b>أخضر</b> عندما تتطابق حروفه."]);
       for (const [r, c, to] of [[1, 3, 4], [1, 2, 3], [2, 3, 4], [2, 2, 3], [2, 1, 2]]) { await g.sleep(650); b.moveLetter(r, c, to); }
       await g.sleep(500);
-      await g.say(["That is an alignment", "هذا هو المحاذاة"], ["Three columns now agree: K, H and E. Making the letters of several proteins line up like this is called <b>multiple sequence alignment</b>.", "اتفقت الآن ثلاثة أعمدة: K وH وE. ترتيب حروف عدة بروتينات بهذه الطريقة يُسمّى <b>المحاذاة المتعددة للتسلسلات</b>."], { next: true, last: true });
+      await g.say(["This is an alignment", "هذه محاذاة"], ["Three columns match: K, H and E. The full name is <b>multiple sequence alignment</b>.", "تطابقت ثلاثة أعمدة: K وH وE. الاسم الكامل: <b>المحاذاة المتعددة للتسلسلات</b>."], { next: true, last: true });
     });
 
     // ----- your turn -----
     const b = new Board(S, ROWS, { slide: true });
     b.setStateRule(rule);
     frameAll(g, [b]);
-    g.you(["Now you: make three green columns", "الآن دورك: اصنع ثلاثة أعمدة خضراء"], ["Drag a letter sideways into a gap. Letters can't jump over each other.", "اسحب حرفاً جانباً إلى فراغ. لا تستطيع الحروف القفز فوق بعضها."]);
+    g.you(["Make three green columns", "اصنع ثلاثة أعمدة خضراء"], ["Drag a letter sideways into a gap.", "اسحب حرفاً جانباً إلى فراغ."]);
     g.goal(["Green columns", "الأعمدة الخضراء"], 0, 3);
     g.starRule([6, 10], ["moves", "حركات"]);
     g.keyFns.push((e) => { if (e.key === "ArrowLeft") b.nudge(-1); if (e.key === "ArrowRight") b.nudge(1); });
@@ -59,7 +59,7 @@ export const L1 = {
       g.hudValue(0, String(g.moves));
       const n = hits(b);
       g.goalValue(n);
-      if (n >= 3) g.win(g.rate(g.moves, [6, 10], ["moves", "حركات"]), ["K, H and E now share a column in every row. Next question: when two alignments both work, which one is <b>better</b>?", "اشتركت K وH وE في عمود واحد عند كل الصفوف. السؤال التالي: إذا نجح ترتيبان، فأيهما <b>أفضل</b>؟"]);
+      if (n >= 3) g.win(g.rate(g.moves, [6, 10], ["moves", "حركات"]), ["K, H and E match in every row. Next: how do we know which alignment is <b>better</b>?", "تطابقت K وH وE في كل الصفوف. التالي: كيف نعرف أي ترتيب <b>أفضل</b>؟"]);
     };
     g.hint(() => slideHint(g, b, (r) => ROWS_HITS(r) * 100 + ga.fitness(r)));
   },
@@ -78,18 +78,18 @@ export const L2 = {
       const b = new Board(S, IND[0], { scores: false });
       b.opt.scores = false;
       frameAll(g, [b]);
-      await g.say(["Matching is not the whole story", "التطابق ليس كل الحكاية"], ["Some matches are better than others. Biologists give every pair of letters a score from the <b>PAM250</b> table: pairs that evolution swaps often score higher. A column's score is the sum of <b>every pair</b> in it.", "بعض التطابقات أفضل من غيرها. يعطي علماء الأحياء كل زوج من الحروف درجة من جدول <b>PAM250</b>: الأزواج التي يبدّلها التطور كثيراً تأخذ درجة أعلى. ودرجة العمود هي مجموع <b>كل الأزواج</b> فيه."], { next: true });
+      await g.say(["Every pair gets a score", "لكل زوج درجة"], ["The <b>PAM250</b> table scores each pair of letters. Swaps that are common in nature score higher.", "يعطي جدول <b>PAM250</b> درجة لكل زوج حروف. التبديل الشائع في الطبيعة درجته أعلى."], { next: true });
       const showCol = (c) => { b.setStateRule((r, cc) => (cc === c ? "pick" : null)); g.inspect(inspectHtml(b, c)); };
       showCol(0);
-      await g.say(["One column: add up its pairs", "عمود واحد: اجمع أزواجه"], ["Column 1 has three pairs: S1\u00B7S2, S1\u00B7S3 and S2\u00B7S3. A against A scores +2 each time, so the column is worth <b class=\"pos\">+6</b>.", "في العمود الأول ثلاثة أزواج: S1\u00B7S2 وS1\u00B7S3 وS2\u00B7S3. كل A مقابل A تساوي +2، فيساوي العمود <b class=\"pos\">+6</b>."], { next: true });
+      await g.say(["Add up one column", "اجمع عموداً واحداً"], ["Three rows make three pairs. Each A with A gives +2, so the column gets <b class=\"pos\">+6</b>.", "ثلاثة صفوف تعطي ثلاثة أزواج. كل A مع A تساوي +2، فيأخذ العمود <b class=\"pos\">+6</b>."], { next: true });
       showCol(3);
-      await g.say(["Gaps cost points", "الفراغات تكلّف نقاطاً"], ["A letter facing a gap costs <b>\u22122</b>, a gap facing a letter <b>\u22123</b>, two gaps <b>\u22121</b>. This column has two gaps and a letter, so it is worth <b class=\"neg\">\u22127</b>.", "حرف يقابل فراغاً يكلّف <b>\u22122</b>، وفراغ يقابل حرفاً <b>\u22123</b>، وفراغان <b>\u22121</b>. في هذا العمود فراغان وحرف، فيساوي <b class=\"neg\">\u22127</b>."], { next: true });
+      await g.say(["Gaps cost points", "الفراغات تنقص النقاط"], ["Two gaps and one letter: this column gets <b class=\"neg\">\u22127</b>.", "فراغان وحرف: يأخذ هذا العمود <b class=\"neg\">\u22127</b>."], { next: true });
       g.inspect(null);
       b.setStateRule(null);
       b.opt.scores = true;
       b.drawScores();
       g.hudSet([{ label: ["Fitness", "اللياقة"], value: signed(total(b)), cls: "pos" }]);
-      await g.say(["Add every column: that is the fitness", "اجمع كل الأعمدة: هذه هي اللياقة"], ["The totals under the board add up to <b>13</b>. This number is called the alignment's <b>fitness</b>. Higher is better, and the whole algorithm exists to push it up.", "مجاميع الأعمدة تحت اللوحة تساوي <b>13</b>. هذا الرقم هو <b>لياقة</b> المحاذاة. الأعلى أفضل، وكل الخوارزمية موجودة لرفعه."], { next: true, last: true });
+      await g.say(["The total is the fitness", "المجموع هو اللياقة"], ["All the columns add up to <b>13</b>. A higher fitness means a better alignment.", "مجموع الأعمدة <b>13</b>. كلما زادت اللياقة كان الترتيب أفضل."], { next: true, last: true });
     });
 
     // ----- your turn -----
@@ -97,7 +97,7 @@ export const L2 = {
     const b = new Board(S, START, { slide: true, scores: true });
     frameAll(g, [b]);
     const TARGET = 15, BEST = 23;
-    g.you(["Raise the fitness to 15 or more", "ارفع اللياقة إلى 15 أو أكثر"], ["Slide the letters so that similar letters share columns and gaps cost little. Tap a letter to see how its column is scored.", "أزلق الحروف بحيث تتشارك المتشابهة في الأعمدة وتقلّ كلفة الفراغات. المس أي حرف لترى كيف يُحسب عموده."]);
+    g.you(["Reach a fitness of 15", "أوصل اللياقة إلى 15"], ["Slide the letters. Tap one to see its column's score.", "حرّك الحروف. المس حرفاً لترى درجة عموده."]);
     g.goal(["Fitness", "اللياقة"], total(b), TARGET, signed);
     g.starRule([BEST, 20], ["fitness", "اللياقة"], { high: true });
     g.keyFns.push((e) => { if (e.key === "ArrowLeft") b.nudge(-1); if (e.key === "ArrowRight") b.nudge(1); });
@@ -105,7 +105,7 @@ export const L2 = {
       const f = total(b);
       g.hudValue(0, signed(f), sign(f));
       g.goalValue(f);
-      g.actions(f >= TARGET ? [{ label: ["Lock it in", "ثبّت النتيجة"], kind: "primary", fn: () => { g.win(g.rate(f, [BEST, 20], ["fitness", "اللياقة"], { high: true }), [`You reached <b>${signed(f)}</b>. ${f >= BEST ? "That is the best score possible for these three proteins." : "You can still replay for more, the best possible here is " + BEST + "."}`, `وصلت إلى <b>${signed(f)}</b>. ${f >= BEST ? "وهذه أعلى درجة ممكنة لهذه البروتينات الثلاثة." : "يمكنك الإعادة لتحقيق أكثر، فأعلى درجة ممكنة هنا " + BEST + "."}`]); } }] : []);
+      g.actions(f >= TARGET ? [{ label: ["Lock it in", "ثبّت النتيجة"], kind: "primary", fn: () => { g.win(g.rate(f, [BEST, 20], ["fitness", "اللياقة"], { high: true }), [`You reached <b>${signed(f)}</b>. ${f >= BEST ? "That is the best possible." : "The best possible is " + BEST + "."}`, `وصلت إلى <b>${signed(f)}</b>. ${f >= BEST ? "وهذه أعلى درجة ممكنة." : "أعلى درجة ممكنة " + BEST + "."}`]); } }] : []);
     };
     g.hudSet([{ label: ["Fitness", "اللياقة"], value: signed(total(b)), cls: sign(total(b)) }]);
     b.onMove = () => { g.moves++; upd(); if (b.selected) g.inspect(inspectHtml(b, b.selected.c)); };
@@ -127,25 +127,25 @@ export const L3 = {
     await g.watch(async () => {
       const pos = port ? grid(3, 3, 5.6, 0, 0, 3.4) : grid(3, 1, 0, 4.1, -5.4, 0);
       const bs = IND.map((rows, i) => { const b = new Board(S, rows, { names: false }); b.group.position.set(pos[i].x, pos[i].y, 0); return b; });
-      const z = port ? zone(g, 0, -3.6, 11.4, 4.4, ["PARENTS", "الآباء"], true) : zone(g, 5.8, 0.3, 7.6, 8.8, ["PARENTS", "الآباء"]);
+      const z = port ? zone(g, 0, -3.6, 11.4, 4.4, ["Parents", "الآباء"], true) : zone(g, 5.8, 0.3, 7.6, 8.8, ["Parents", "الآباء"]);
       frameAll(g, [...bs, z.rect()]);
       const tags = bs.map((b, i) => nameTag(g, b, [`Individual ${i + 1}`, `الفرد ${i + 1}`], 0.58));
-      await g.say(["Not one alignment: a population", "ليس ترتيباً واحداً بل مجتمع"], ["The algorithm never polishes a single answer. It keeps a <b>population</b> of different guesses (the paper uses 100, here are 3) and lets the better ones have children.", "لا تحسّن الخوارزمية إجابة واحدة، بل تحتفظ بـ<b>مجتمع</b> من التخمينات المختلفة (البحث يستعمل 100، وهنا 3) وتترك الأفضل منها ينجب أبناء."], { next: true });
+      await g.say(["Start with many guesses", "ابدأ بتخمينات كثيرة"], ["The algorithm keeps a group of alignments, called a <b>population</b>. The paper uses 100. Here are 3.", "تحتفظ الخوارزمية بمجموعة ترتيبات اسمها <b>المجتمع</b>. البحث يستعمل 100، وهنا 3."], { next: true });
       const pills = bs.map((b) => fitPill(g, b, null));
       tags.forEach((t) => t.remove());
       for (let i = 0; i < 3; i++) { await g.sleep(500); pills[i].show(ga.fitness(IND[i])); }
-      await g.say(["Score every individual", "قيّم كل فرد"], ["Use the rule from the last level. Individual 1 scores <b class=\"pos\">13</b>, Individual 2 scores <b class=\"pos\">7</b> and Individual 3 scores <b class=\"neg\">\u22121</b>.", "استعمل القاعدة من المستوى السابق. الفرد 1 يحصل على <b class=\"pos\">13</b> والفرد 2 على <b class=\"pos\">7</b> والفرد 3 على <b class=\"neg\">\u22121</b>."], { next: true });
+      await g.say(["Score each one", "قيّم كل واحد"], ["They score <b class=\"pos\">13</b>, <b class=\"pos\">7</b> and <b class=\"neg\">\u22121</b>.", "الدرجات: <b class=\"pos\">13</b> و<b class=\"pos\">7</b> و<b class=\"neg\">\u22121</b>."], { next: true });
       bs[2].setStateRule(() => "dim");
       const slot = port ? [{ x: -2.9, y: -3.6 }, { x: 2.9, y: -3.6 }] : [{ x: 5.8, y: 2.4 }, { x: 5.8, y: -1.8 }];
       await Promise.all([0, 1].map((i) => S.tween(bs[i].group, { x: slot[i].x, y: slot[i].y }, 800, ease.inout)));
-      await g.say(["The best become parents", "الأفضل يصبحون آباء"], ["The paper keeps the best <b>60%</b> of the population as parents. For three individuals that is two: the highest scores move into the box.", "يحتفظ البحث بأفضل <b>60%</b> من المجتمع كآباء. ومن ثلاثة أفراد هذا يعني اثنين: أعلى الدرجات تنتقل إلى الصندوق."], { next: true, last: true });
+      await g.say(["The best become parents", "الأفضل يصبحون آباء"], ["The top <b>60%</b> are kept. Here that is two of three.", "يبقى أفضل <b>60%</b>، أي اثنان من ثلاثة هنا."], { next: true, last: true });
     });
 
     // ----- your turn -----
     const pool = shuffle(distinctIndividuals(4, 21, EX, 5, -40), 5);
     const best2 = pool.slice().sort((a, b) => b.f - a.f).slice(0, 2).map((p) => p.rows.join("|"));
     const pos = port ? grid(4, 2, 5.8, 4.4, 0, 3.4) : grid(4, 2, 6.8, 4.3, -5.2, 0);
-    const z = port ? zone(g, 0, -4.2, 10.4, 4.6, ["PARENTS (60% OF 4 = 2)", "الآباء (60% من 4 = 2)"], true) : zone(g, 6.6, 0, 6.6, 9.4, ["PARENTS (60% OF 4 = 2)", "الآباء (60% من 4 = 2)"]);
+    const z = port ? zone(g, 0, -4.2, 10.4, 4.6, ["Parents", "الآباء"], true) : zone(g, 6.6, 0, 6.6, 9.4, ["Parents", "الآباء"]);
     const slots = port ? [{ x: -2.7, y: -4.2 }, { x: 2.7, y: -4.2 }] : [{ x: 6.6, y: 2.3 }, { x: 6.6, y: -2.3 }];
     const inZone = [null, null];
     const boards = pool.map((p, i) => {
@@ -171,7 +171,7 @@ export const L3 = {
     const place = (bd) => {
       if (!z.has(bd.group.position)) return home(bd);
       const free = inZone.indexOf(null);
-      if (free < 0) { g.bad(["The box is full: 60% of 4 is 2 parents. Move one out first.", "الصندوق ممتلئ: 60% من 4 تساوي أبوين. أخرج واحداً أولاً."]); return home(bd); }
+      if (free < 0) { g.bad(["The box is full. Move one out first.", "الصندوق ممتلئ. أخرج واحداً أولاً."]); return home(bd); }
       inZone[free] = bd;
       S.tween(bd.group, { x: slots[free].x, y: slots[free].y }, 300, ease.out);
       if (inZone.every(Boolean)) check();
@@ -180,7 +180,7 @@ export const L3 = {
       const keys = inZone.map((b) => b.rows.join("|"));
       if (keys.every((k) => best2.includes(k))) {
         boards.forEach((b) => reveal(b));
-        g.win(g.rate(wrong, [0, 1], ["wrong drops", "إسقاطات خاطئة"]), ["Right: the two highest fitness values, <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> and <b>") + "</b>, became parents. The others stay out of the mating pool.", "صحيح: أعلى لياقتين وهما <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> و<b>") + "</b> أصبحتا الأبوين. والباقي لا يدخل مجموعة التزاوج."]);
+        g.win(g.rate(wrong, [0, 1], ["mistakes", "أخطاء"]), ["The two highest scores, <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> and <b>") + "</b>, become the parents.", "أعلى درجتين <b>" + inZone.map((b) => signed(b.fit)).sort().reverse().join("</b> و<b>") + "</b> أصبحتا الأبوين."]);
       } else {
         wrong++;
         const low = inZone.reduce((a, b) => (a.fit < b.fit ? a : b));
@@ -189,16 +189,16 @@ export const L3 = {
         inZone[k] = null;
         reveal(worst);
         home(worst);
-        g.bad([`<b>${signed(worst.fit)}</b> is not among the two best. Compare the scores and try another.`, `<b>${signed(worst.fit)}</b> ليست من أفضل اثنين. قارن الدرجات وجرّب غيرها.`]);
+        g.bad([`<b>${signed(worst.fit)}</b> is not one of the two best.`, `<b>${signed(worst.fit)}</b> ليست من أفضل اثنتين.`]);
       }
     };
-    g.you(["Fill the PARENTS box with the two best", "املأ صندوق الآباء بأفضل اثنين"], ["Tap an individual to score it, then drag the two highest-scoring ones into the box.", "المس أي فرد لتعرف درجته، ثم اسحب صاحبي أعلى درجتين إلى الصندوق."]);
-    g.starRule([0, 1], ["wrong drops", "إسقاطات خاطئة"]);
+    g.you(["Choose the two best parents", "اختر أفضل أبوين"], ["Tap a board to see its score. Drag the best two into the box.", "المس لوحة لترى درجتها، ثم اسحب أفضل اثنتين إلى الصندوق."]);
+    g.starRule([0, 1], ["mistakes", "أخطاء"]);
     g.hint(() => {
       boards.forEach(reveal);
       const top = boards.filter((b) => best2.includes(b.rows.join("|")));
       top.forEach((b) => b.setStateRule(() => "pick"));
-      g.setText(["Every score is showing now. The two highlighted boards have the highest numbers: drag them into the box.", "ظهرت كل الدرجات. اللوحتان المضيئتان أعلى رقمين: اسحبهما إلى الصندوق."]);
+      g.setText(["Drag the two blue boards into the box.", "اسحب اللوحتين الزرقاوين إلى الصندوق."]);
     });
   },
 };
@@ -231,7 +231,7 @@ export const L4 = {
     function gizmo(parents, onCut) {
       const g3 = new THREE.Group();
       S.add(g3);
-      const mat = new THREE.MeshBasicMaterial({ color: 0x52a8ff });
+      const mat = themed(new THREE.MeshBasicMaterial(), "blue");
       let mode = "I", cut = 2, lines = [], handle = null;
       const W = parents[0].W, H = parents[0].H, pitch = PITCH * SC;
       const build = () => {
@@ -242,7 +242,7 @@ export const L4 = {
           return m;
         });
         if (!handle) {
-          handle = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16), new THREE.MeshStandardMaterial({ color: 0x52a8ff, emissive: 0x1a4a7a, roughness: 0.4 }));
+          handle = new THREE.Mesh(new THREE.SphereGeometry(0.34, 24, 16), themed(new THREE.MeshStandardMaterial({ roughness: 0.5 }), "blue"));
           g3.add(handle);
           S.interactive(handle, {
             down: () => {},
@@ -273,20 +273,20 @@ export const L4 = {
       const pa = mk(P[0], xP, yT, ["Parent 1", "الأب 1"]);
       const pb = mk(P[1], xP, yB, ["Parent 2", "الأب 2"]);
       frameAll(g, [pa, pb, kidBox(3)]);
-      g.hudSet([{ label: ["Random roll", "الرقم العشوائي"], value: "0.66" }, { label: ["Crossover rate", "نسبة التزاوج"], value: "0.8", sm: true }]);
-      await g.say(["Parents mix", "الآباء يمتزجون"], ["Each pair of parents rolls a random number between 0 and 1. If it is at most the <b>crossover rate, 0.8</b>, they mate; otherwise they pass on unchanged. The roll is 0.66, so they mate.", "يسحب كل زوج من الأبوين رقماً عشوائياً بين 0 و1. إذا كان أقل من <b>نسبة التزاوج 0.8</b> أو يساويها فإنهما يتزاوجان، وإلا يمرّان دون تغيير. الرقم 0.66 إذن يتزاوجان."], { next: true });
+      g.hudSet([{ label: ["Random number", "الرقم العشوائي"], value: "0.66" }, { label: ["Crossover rate", "نسبة التزاوج"], value: "0.8", sm: true }]);
+      await g.say(["Will they mate?", "هل يتزاوجان؟"], ["Pick a random number. If it is <b>0.8</b> or less, the parents mate. This one is 0.66, so they do.", "نسحب رقماً عشوائياً. إذا كان <b>0.8</b> أو أقل يتزاوج الأبوان. الرقم 0.66، إذن يتزاوجان."], { next: true });
       const gz = gizmo([pa, pb], () => {});
       gz.set("I", 2);
-      await g.say(["Operator I: cut and swap the tails", "العامل الأول: اقطع وبدّل الذيلين"], ["Cut both parents at the same column and swap everything to the right of the cut. The two children each keep a piece of both parents.", "اقطع الأبوين عند العمود نفسه وبدّل كل ما على يمين القطع. يحتفظ كل من الابنين بجزء من كل أب."], { next: true });
+      await g.say(["Way 1: cut the columns", "الطريقة 1: اقطع الأعمدة"], ["Cut both parents at the same place, then swap the right sides.", "اقطع الأبوين في المكان نفسه، ثم بدّل الجهة اليمنى."], { next: true });
       const [c1, c2] = kids("I", 2);
       const kA = mk(c1, xC, cT, ["Child 1", "الابن 1"]);
       const kB = mk(c2, xC, cB, ["Child 2", "الابن 2"]);
       for (const k of [kA, kB]) { k.group.scale.setScalar(0.05); S.tween(k.group, { s: SC }, 500, ease.back); }
       gz.destroy();
-      await g.say(["Two children: 7 and 13", "ابنان: 7 و13"], ["The left part comes from one parent and the right part from the other. One child scores <b class=\"pos\">7</b>, the other <b class=\"pos\">13</b>. Neither beats the best parent yet.", "الجزء الأيسر من أب والأيمن من الآخر. أحد الابنين يحصل على <b class=\"pos\">7</b> والآخر على <b class=\"pos\">13</b>. لم يتفوق أي منهما على أفضل أب بعد."], { next: true });
+      await g.say(["Two children", "ابنان"], ["They score <b class=\"pos\">7</b> and <b class=\"pos\">13</b>. The best parent also has 13, so nothing improved yet.", "درجتاهما <b class=\"pos\">7</b> و<b class=\"pos\">13</b>. أفضل أب درجته 13 أيضاً، فلا تحسّن بعد."], { next: true });
       const g2 = gizmo([pa, pb], () => {});
       g2.set("II", 2);
-      await g.say(["Operator II: swap whole sequences", "العامل الثاني: تبديل تسلسلات كاملة"], ["The second operator cuts <b>between rows</b> and swaps the sequences below the cut. There are two ways to cut. Which one gives better children? You will find out.", "العامل الثاني يقطع <b>بين الصفوف</b> ويبدّل التسلسلات تحت القطع. فهناك طريقتان للقطع. أيهما تعطي أبناء أفضل؟ ستكتشف ذلك بنفسك."], { next: true, last: true });
+      await g.say(["Way 2: cut between rows", "الطريقة 2: اقطع بين الصفوف"], ["Now whole rows are swapped.", "هنا تتبدّل صفوف كاملة."], { next: true, last: true });
     });
 
     // ----- your turn -----
@@ -308,15 +308,15 @@ export const L4 = {
       g.hudValue(0, signed(best), sign(best));
       if (best >= BEST && !done) {
         done = true;
-        g.win(g.rate(tries, [8, 16], ["cut moves", "حركات قطع"]), [`A child scores <b class="pos">${signed(best)}</b>, better than both parents (13 and 7). Crossover can combine good pieces into something neither parent had.`, `حصل ابن على <b class="pos">${signed(best)}</b>، أفضل من الأبوين (13 و7). يستطيع التزاوج جمع القطع الجيدة في شيء لم يكن عند أي منهما.`]);
+        g.win(g.rate(tries, [8, 16], ["cut moves", "حركات قطع"]), [`A child scores <b class="pos">${signed(best)}</b>, better than both parents (13 and 7). It joined the good parts of each.`, `حصل ابن على <b class="pos">${signed(best)}</b>، أفضل من الأبوين (13 و7). جمع الأجزاء الجيدة من كل أب.`]);
       }
     };
     const gz = gizmo([pa, pb], upd);
-    g.you(["Breed a child better than both parents", "أنجب ابناً أفضل من الأبوين"], ["Drag the blue handle to move the cut, or switch the operator. Watch the children's fitness change. The best parent scores 13.", "اسحب المقبض الأزرق لتحريك القطع، أو بدّل العامل. راقب لياقة الابنين. أفضل أب يحصل على 13."]);
+    g.you(["Make a child that beats 13", "أنجب ابناً يتجاوز 13"], ["Drag the blue handle, or change the kind of cut.", "اسحب المقبض الأزرق أو غيّر نوع القطع."]);
     g.goal(["Best child", "أفضل ابن"], 7, BEST, signed);
     g.starRule([8, 16], ["cut moves", "حركات قطع"]);
     g.hudSet([{ label: ["Best child", "أفضل ابن"], value: signed(13), cls: "pos" }]);
-    g.controls(`<button class="chip on" data-m="I">${bi("Cut across columns", "قطع عبر الأعمدة")} <bdi>I</bdi></button><button class="chip" data-m="II">${bi("Cut between rows", "قطع بين الصفوف")} <bdi>II</bdi></button>`);
+    g.controls(`<button class="chip on" data-m="I">${bi("Cut the columns", "اقطع الأعمدة")}</button><button class="chip" data-m="II">${bi("Cut between rows", "اقطع بين الصفوف")}</button>`);
     g.el.ctl.onclick = (e) => {
       const m = e.target.closest("[data-m]");
       if (!m) return;
@@ -325,6 +325,6 @@ export const L4 = {
       gz.set(m.dataset.m, 2);
     };
     gz.set("I", 2);
-    g.hint(() => { g.el.ctl.querySelector('[data-m="II"]').classList.add("pulse"); g.setText(["Cutting across columns can't beat 13 for these parents. Switch to <b>cut between rows</b> and try both cuts.", "القطع عبر الأعمدة لا يتجاوز 13 مع هذين الأبوين. انتقل إلى <b>القطع بين الصفوف</b> وجرّب الموضعين."]); });
+    g.hint(() => { g.el.ctl.querySelector('[data-m="II"]').classList.add("pulse"); g.setText(["Press <b>Cut between rows</b>, then try both places.", "اضغط <b>اقطع بين الصفوف</b> ثم جرّب الموضعين."]); });
   },
 };

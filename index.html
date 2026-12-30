@@ -2,78 +2,108 @@
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
+<script>
+  // Runs before anything is drawn: the secure address, the visitor's language, day or night, and the right fonts.
+  if (location.protocol === "http:" && location.hostname === "msa.abdullatifkh.com") location.protocol = "https:";
+  (function (d) {
+    var q = new URLSearchParams(location.search).get("lang"), l = q === "ar" || q === "en" ? q : null, th = null;
+    try { l = l || localStorage.getItem("msa-lang"); th = localStorage.getItem("msa-theme"); } catch (e) {}
+    l = l || ((navigator.language || "en").toLowerCase().indexOf("ar") === 0 ? "ar" : "en");
+    d.lang = l; d.dir = l === "ar" ? "rtl" : "ltr"; d.dataset.theme = th === "dark" ? "dark" : "light";
+    [400, 700, 800].forEach(function (w) {
+      document.write('<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/zain-' + w + (l === "ar" ? "-arabic" : "-latin") + '.woff2">');
+    });
+  })(document.documentElement);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#f1f6ea">
 <title>MSA Evolution: learn how a genetic algorithm aligns proteins</title>
-<meta name="description" content="A hands-on 3D game that teaches how a genetic algorithm solves multiple sequence alignment. You perform every step yourself.">
+<meta name="description" content="A 3D game that teaches how a genetic algorithm aligns proteins, one move at a time.">
+<link rel="canonical" href="https://msa.abdullatifkh.com/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/inter-display-semibold-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/geist-mono-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/js/dna.js" as="script">
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
 <body>
 <main id="intro">
   <header class="intro-top">
-    <span class="mark"><i></i>MSA Evolution</span>
-    <button class="icon-btn" id="intro-lang" aria-label="Language"></button>
+    <span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="8" height="8" rx="2.4"/><rect class=m x="12" y="2" width="8" height="8" rx="2.4"/><rect x="22" y="2" width="8" height="8" rx="2.4"/><rect class=m x="12" y="12" width="8" height="8" rx="2.4"/><rect x="22" y="12" width="8" height="8" rx="2.4"/><rect x="2" y="22" width="8" height="8" rx="2.4"/><rect class=m x="12" y="22" width="8" height="8" rx="2.4"/></svg>MSA Evolution</span>
+    <button class="icon-btn" data-theme-btn aria-label="Day or night"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></svg></button>
+    <button class="icon-btn" id="intro-lang" data-ar="English">العربية</button>
   </header>
 
   <section class="hero">
-    <canvas id="hero-cv" aria-hidden="true"></canvas>
+    <canvas id="dna" aria-hidden="true"></canvas>
     <div class="hero-copy">
-      <h1 data-en="Line up proteins. Let evolution do the searching." data-ar="رتّب البروتينات، ودع التطور يبحث عن الأفضل."></h1>
-      <p class="lead" data-en="A hands-on game that teaches how a genetic algorithm solves multiple sequence alignment. You perform every step yourself, in 3D." data-ar="لعبة تفاعلية تعلّمك كيف تحلّ خوارزمية جينية مسألة المحاذاة المتعددة للتسلسلات. تنفّذ كل خطوة بنفسك في ثلاثة أبعاد."></p>
-      <div class="cta">
-        <button class="btn primary" data-start data-en="Start the game" data-ar="ابدأ اللعبة"></button>
-        <button class="btn" data-restart hidden data-en="Start over" data-ar="ابدأ من جديد"></button>
-        <a class="btn" href="#problem" data-en="Read the idea first" data-ar="اقرأ الفكرة أولاً"></a>
-      </div>
-      <p class="hint" data-en="8 levels and a lab · about 15 minutes · hover or touch the letters" data-ar="8 مستويات ومختبر · نحو 15 دقيقة · مرّر أو المس الحروف"></p>
+      <h1 data-ar="طوّر أفضل تطابق.">Evolve the best match.</h1>
+      <p class="lead" data-ar="لعبة توضّح كيف ترتّب الخوارزمية الجينية البروتينات.">A game that shows how a genetic algorithm lines up proteins.</p>
+      <div class="cta"><button class="btn primary big" data-start data-ar="ابدأ اللعبة">Start the game</button></div>
+      <p class="hint" role="status"></p>
     </div>
   </section>
+  <script src="assets/js/dna.js"></script>
 
-  <section class="sec" id="problem">
-    <p class="kicker" data-en="The problem" data-ar="المشكلة"></p>
-    <h2 data-en="Proteins are strings of letters. Related ones look alike, once you line them up." data-ar="البروتينات سلاسل من الحروف. والمتقاربة منها تتشابه حين نرتّبها فوق بعضها."></h2>
-    <p class="body" data-en="A protein is a chain of amino acids, written as letters. Two related proteins rarely have the same length, because evolution inserts and deletes letters over time. To compare them we slide letters apart with <b>gaps</b> until matching ones share a column." data-ar="البروتين سلسلة من الأحماض الأمينية تُكتب بحروف. ونادراً ما يتساوى طول بروتينين متقاربين، لأن التطور يُدخل حروفاً ويحذفها مع الزمن. ولنقارنهما نُباعد الحروف بـ<b>فراغات</b> حتى تقف المتطابقة في عمود واحد."></p>
+  <div class="band"><section class="sec">
+    <h2 data-ar="هذا البروتين عندك وعند القمح.">You share this protein with wheat.</h2>
+    <p class="body" data-ar="السيتوكروم c يساعد الخلايا على إنتاج الطاقة. الحروف الخضراء واحدة عند الخمسة.">Cytochrome c helps cells make energy. The green letters are the same in all five.</p>
+    <div class="species">
+      <div><b data-ar="الإنسان">Human</b><p><i class=hit>C</i><i>S</i><i class=hit>Q</i><i class=hit>C</i><i class=hit>H</i><i class=hit>T</i><i class=hit>V</i><i>E</i><i>K</i><i class=hit>G</i><i>G</i><i>K</i><i class=hit>H</i><i class=hit>K</i><i>T</i><i class=hit>G</i><i class=hit>P</i><i class=hit>N</i><i class=hit>L</i><i class=hit>H</i><i class=hit>G</i><i>L</i><i>F</i><i class=hit>G</i><i class=hit>R</i></p></div>
+      <div><b data-ar="الدجاج">Chicken</b><p><i class=hit>C</i><i>S</i><i class=hit>Q</i><i class=hit>C</i><i class=hit>H</i><i class=hit>T</i><i class=hit>V</i><i>E</i><i>K</i><i class=hit>G</i><i>G</i><i>K</i><i class=hit>H</i><i class=hit>K</i><i>T</i><i class=hit>G</i><i class=hit>P</i><i class=hit>N</i><i class=hit>L</i><i class=hit>H</i><i class=hit>G</i><i>L</i><i>F</i><i class=hit>G</i><i class=hit>R</i></p></div>
+      <div><b data-ar="الذبابة">Fly</b><p><i class=hit>C</i><i>A</i><i class=hit>Q</i><i class=hit>C</i><i class=hit>H</i><i class=hit>T</i><i class=hit>V</i><i>E</i><i>A</i><i class=hit>G</i><i>G</i><i>K</i><i class=hit>H</i><i class=hit>K</i><i>V</i><i class=hit>G</i><i class=hit>P</i><i class=hit>N</i><i class=hit>L</i><i class=hit>H</i><i class=hit>G</i><i>L</i><i>I</i><i class=hit>G</i><i class=hit>R</i></p></div>
+      <div><b data-ar="الخميرة">Yeast</b><p><i class=hit>C</i><i>L</i><i class=hit>Q</i><i class=hit>C</i><i class=hit>H</i><i class=hit>T</i><i class=hit>V</i><i>E</i><i>K</i><i class=hit>G</i><i>G</i><i>P</i><i class=hit>H</i><i class=hit>K</i><i>V</i><i class=hit>G</i><i class=hit>P</i><i class=hit>N</i><i class=hit>L</i><i class=hit>H</i><i class=hit>G</i><i>I</i><i>F</i><i class=hit>G</i><i class=hit>R</i></p></div>
+      <div><b data-ar="القمح">Wheat</b><p><i class=hit>C</i><i>A</i><i class=hit>Q</i><i class=hit>C</i><i class=hit>H</i><i class=hit>T</i><i class=hit>V</i><i>D</i><i>A</i><i class=hit>G</i><i>A</i><i>G</i><i class=hit>H</i><i class=hit>K</i><i>Q</i><i class=hit>G</i><i class=hit>P</i><i class=hit>N</i><i class=hit>L</i><i class=hit>H</i><i class=hit>G</i><i>L</i><i>F</i><i class=hit>G</i><i class=hit>R</i></p></div>
+    </div>
+  </section></div>
+
+  <section class="sec split">
+    <div>
+      <h2 data-ar="أحياناً يحتاج التطابق إلى فراغ.">Sometimes a match needs a gap.</h2>
+      <p class="body" data-ar="تكسب البروتينات حروفاً وتفقد أخرى مع الزمن، والفراغ يعيد الباقي إلى مكانه.">Proteins gain and lose letters over time. A gap puts the rest back in line.</p>
+    </div>
     <div class="demo">
-      <div class="mini" id="mini" aria-hidden="true"></div>
-      <p class="mini-note" id="mini-note" role="status"></p>
-      <button class="btn" id="mini-btn"></button>
+      <div class="mini" id="mini" aria-hidden="true"><span style="--x:0;--y:0" class=hit>M</span><span style="--x:1;--y:0">K</span><span style="--x:2;--y:0">V</span><span style="--x:3;--y:0">L</span><span style="--x:4;--y:0">A</span><span style="--x:0;--y:1" class=hit>M</span><span style="--x:1;--y:1">V</span><span style="--x:2;--y:1">L</span><span style="--x:3;--y:1">A</span><span class="gapcell" style="--x:1;--y:1">–</span></div>
+      <p class="mini-note" id="mini-note" role="status" data-ar="عمود واحد من 5 متطابق">1 of 5 columns matches</p>
+      <button class="btn" id="mini-btn" data-ar="أضف فراغاً">Add a gap</button>
     </div>
   </section>
 
-  <section class="sec">
-    <p class="kicker" data-en="Why it matters" data-ar="لماذا يهمّ"></p>
-    <h2 data-en="Aligned proteins show what evolution decided to keep." data-ar="البروتينات المرتّبة تُظهر ما قرّر التطور الاحتفاظ به."></h2>
-    <div class="prose">
-      <p data-en="A column that stays the same across many species marks a part that probably cannot change without breaking the protein. Alignments are the first step towards family trees of species, towards predicting a protein's structure, and towards finding drug targets." data-ar="العمود الذي يبقى كما هو عبر أنواع كثيرة يدل على جزء لا يمكن تغييره غالباً دون أن ينكسر البروتين. والمحاذاة هي الخطوة الأولى نحو أشجار القرابة بين الأنواع، وتوقع بنية البروتين، والبحث عن أهداف الأدوية."></p>
-      <p data-en="The catch: finding the best-scoring alignment of many sequences is an NP-hard problem, so the number of candidates explodes. Instead of checking them all, we can <b>evolve</b> good ones." data-ar="لكن المشكلة أن إيجاد أعلى محاذاة درجةً لعدد كبير من التسلسلات مسألة صعبة (NP-hard) فيتضخم عدد الاحتمالات. وبدل فحصها كلها نستطيع أن <b>نطوّر</b> الجيدة منها."></p>
+  <div class="band"><section class="sec">
+    <h2 data-ar="تعلّمها في تسع خطوات.">Learn it in nine steps.</h2>
+    <div class="steps">
+      <div class="stage-row"><h3 data-ar="اصنع ترتيباً">Make an alignment</h3><ol start="1">
+        <li><b>1</b><div><h4><span data-ar="رتّبها">Line them up</span><span class="got"></span></h4><p data-ar="حرّك الحروف حتى تتطابق.">Slide letters until they match.</p></div><div class="art" aria-hidden="true"><div class="r"><i class="hit">M</i><i class="">K</i><i class="hit">V</i><i class="hit">L</i><i class="hit">A</i></div><div class="r"><i class="hit">M</i><i class="gap">–</i><i class="hit">V</i><i class="hit">L</i><i class="hit">A</i></div></div></li>
+        <li><b>2</b><div><h4><span data-ar="قيّمها">Score it</span><span class="got"></span></h4><p data-ar="التطابق يزيد النقاط والفراغ ينقصها.">Matches add points. Gaps cost points.</p></div><div class="art" aria-hidden="true"><div class="tight"><div class="r"><i class="">A</i><i class="">G</i><i class="">C</i><i class="gap">–</i><i class="">T</i></div><div class="r"><i class="">A</i><i class="">G</i><i class="">R</i><i class="gap">–</i><i class="">T</i></div><div class="r"><i class="">A</i><i class="gap">–</i><i class="">C</i><i class="">R</i><i class="">T</i></div><div class="r"><i class="n pos">+6</i><i class="n pos">+1</i><i class="n pos">+4</i><i class="n neg">−7</i><i class="n pos">+9</i></div></div></div></li>
+      </ol></div>
+      <div class="stage-row"><h3 data-ar="ولّد أفضل منه">Breed better ones</h3><ol start="3">
+        <li><b>3</b><div><h4><span data-ar="اختر الآباء">Choose parents</span><span class="got"></span></h4><p data-ar="احتفظ بأعلى الدرجات.">Keep the highest scores.</p></div><div class="art" aria-hidden="true"><div class="r big"><i class="pick">13</i><i>−17</i><i class="pick">7</i><i>−1</i></div></div></li>
+        <li><b>4</b><div><h4><span data-ar="التزاوج">Crossover</span><span class="got"></span></h4><p data-ar="ادمج أجزاء من الأبوين.">Join parts of two parents.</p></div><div class="art" aria-hidden="true"><div class="named cut"><span data-ar="أب">Parent</span><div class="r"><i class="one"></i><i class="one"></i><i class="one"></i><i class="one"></i><i class="one"></i></div><span data-ar="أب">Parent</span><div class="r"><i class="two"></i><i class="two"></i><i class="two"></i><i class="two"></i><i class="two"></i></div><span data-ar="ابن">Child</span><div class="r"><i class="one"></i><i class="one"></i><i class="two"></i><i class="two"></i><i class="two"></i></div></div></div></li>
+        <li><b>5</b><div><h4><span data-ar="الطفرة">Mutation</span><span class="got"></span></h4><p data-ar="جرّب تغييراً عشوائياً صغيراً.">Try a small random change.</p></div><div class="art" aria-hidden="true"><div class="r"><i class="">A</i><i class="gap">–</i><i class="">C</i><i class="pick">R</i><i class="">T</i></div><div class="r"><i class="">A</i><i class="pick">R</i><i class="">C</i><i class="gap">–</i><i class="">T</i></div></div></li>
+        <li><b>6</b><div><h4><span data-ar="الجيل التالي">Next generation</span><span class="got"></span></h4><p data-ar="الأفضل ينتقل.">The best move on.</p></div><div class="art" aria-hidden="true"><div class="named"><span data-ar="الآباء">Parents</span><div class="r"><i class="keep"></i><i class="keep"></i><i class="keep"></i><i class=""></i><i class=""></i></div><span data-ar="الأبناء">Children</span><div class="r"><i class="keep"></i><i class="keep"></i><i class=""></i><i class=""></i><i class=""></i></div></div></div></li>
+      </ol></div>
+      <div class="stage-row"><h3 data-ar="دعها تعمل">Let it run</h3><ol start="7">
+        <li><b>7</b><div><h4><span data-ar="دعها تتطور">Evolve it</span><span class="got"></span></h4><p data-ar="أوقفها حين تثبت الدرجة.">Stop when the score stops rising.</p></div><div class="art" aria-hidden="true"><svg viewBox="0 0 224 96"><path d="M3 92C30 60 40 30 84 22S150 14 220 14" fill="none" stroke="var(--dna-a)" stroke-width="5" stroke-linecap="round"/><path d="M160 4v88" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/><circle cx="160" cy="15" r="8" fill="var(--ink)"/></svg></div></li>
+        <li><b>8</b><div><h4><span data-ar="كم تكلّف">What it costs</span><span class="got"></span></h4><p data-ar="شاهد كيف يكبر العمل.">See how fast the work grows.</p></div><div class="art" aria-hidden="true"><svg viewBox="0 0 224 96"><rect x="2" y="88" width="28" height="8" rx="6" fill="var(--ring)"/><rect x="40" y="79" width="28" height="17" rx="6" fill="var(--ring)"/><rect x="78" y="66" width="28" height="30" rx="6" fill="var(--ring)"/><rect x="116" y="49" width="28" height="47" rx="6" fill="var(--ring)"/><rect x="154" y="28" width="28" height="68" rx="6" fill="var(--ring)"/><rect x="192" y="2" width="28" height="94" rx="6" fill="var(--dna-t)"/></svg></div></li>
+        <li><b>9</b><div><h4><span data-ar="المختبر">Lab</span><span class="got"></span></h4><p data-ar="جرّب بروتيناتك.">Try your own proteins.</p></div><div class="art" aria-hidden="true"><div class="field">MKVLAGT</div></div></li>
+      </ol></div>
     </div>
-  </section>
-
-  <section class="sec">
-    <p class="kicker" data-en="The research" data-ar="البحث"></p>
-    <h2 data-en="A genetic algorithm that breeds alignments." data-ar="خوارزمية جينية تُنتج المحاذاات بالتناسل."></h2>
-    <div class="prose">
-      <p data-en="Manish Kumar's 2015 paper in the EXCLI Journal keeps a population of <bdi>100</bdi> candidate alignments for <bdi>50</bdi> generations. Each alignment is scored with the <b>PAM250</b> table. Better ones are paired as parents and mate with probability <bdi>0.8</bdi> using one of <b>two crossover</b> operators. Each child mutates with probability <bdi>0.01</bdi> using one of <b>four mutation</b> operators." data-ar="تحتفظ ورقة Manish Kumar المنشورة عام 2015 في مجلة EXCLI بمجتمع من <bdi>100</bdi> محاذاة مرشّحة لمدة <bdi>50</bdi> جيلاً. تُقيَّم كل محاذاة بجدول <b>PAM250</b>. ويُقرَن الأفضل منها كآباء يتزاوجون باحتمال <bdi>0.8</bdi> بأحد <b>عاملَي تزاوج</b>. ويُطفَّر كل ابن باحتمال <bdi>0.01</bdi> بأحد <b>أربعة عوامل طفرة</b>."></p>
-      <p data-en="The next generation keeps the best <bdi>60%</bdi> of the parents and the best <bdi>40%</bdi> of the children. Repeat, and the population climbs towards better and better alignments." data-ar="ويحتفظ الجيل التالي بأفضل <bdi>60%</bdi> من الآباء وأفضل <bdi>40%</bdi> من الأبناء. كرّر الأمر فيصعد المجتمع نحو محاذاات أفضل فأفضل."></p>
-    </div>
-  </section>
-
-  <section class="sec">
-    <p class="kicker" data-en="How you will learn it" data-ar="كيف ستتعلّمها"></p>
-    <h2 data-en="You do every step, one level at a time." data-ar="تنفّذ كل خطوة بنفسك، مستوى بعد مستوى."></h2>
-    <p class="body" data-en="Each level shows the move once, then hands the 3D board to you. Drag letters, cut parents, sort individuals. There are no quizzes: the board tells you whether it worked." data-ar="كل مستوى يريك الحركة مرة واحدة ثم يسلّمك اللوحة ثلاثية الأبعاد. اسحب الحروف، اقطع الآباء، رتّب الأفراد. لا توجد أسئلة اختيار: اللوحة نفسها تخبرك إن نجحت."></p>
-    <ol class="route" id="route"></ol>
-    <div class="cta" style="margin-top:40px"><button class="btn primary" data-start data-en="Start the game" data-ar="ابدأ اللعبة"></button></div>
-  </section>
+    <div class="cta"><button class="btn primary big" data-start data-ar="ابدأ اللعبة">Start the game</button><button class="btn ghost" data-restart hidden data-ar="ابدأ من جديد">Start over</button></div>
+  </section></div>
 
   <footer class="foot">
-    <p data-en="Algorithm and research: <a href='https://doi.org/10.17179/excli2015-302' target='_blank' rel='noopener'>Manish Kumar, “An enhanced algorithm for multiple sequence alignment of protein sequences using genetic algorithm”, EXCLI Journal 14:1232–1255 (2015)</a>, licensed CC BY 4.0. All credit for the algorithm belongs to its author; this site only explains it." data-ar="الخوارزمية والبحث: <a href='https://doi.org/10.17179/excli2015-302' target='_blank' rel='noopener'>Manish Kumar، «An enhanced algorithm for multiple sequence alignment of protein sequences using genetic algorithm»، EXCLI Journal 14:1232–1255 (2015)</a>، بترخيص CC BY 4.0. كل الفضل في الخوارزمية لصاحبها، وهذا الموقع يشرحها فقط."></p>
-    <p data-en="Built by <a href='https://github.com/Abdullatif-kh/msa-evolution' target='_blank' rel='noopener'>Abdullatif Al-Khanbashi</a> for an Algorithms and Complexity course. Three.js (MIT), PAM250, Inter, Geist Mono and Readex Pro (OFL)." data-ar="بناه <a href='https://github.com/Abdullatif-kh/msa-evolution' target='_blank' rel='noopener'>Abdullatif Al-Khanbashi</a> لمقرر الخوارزميات والتعقيد. Three.js (MIT) وPAM250 وخطوط Inter وGeist Mono وReadex Pro (OFL)."></p>
+    <div>
+      <p data-ar='الخوارزمية من عمل مانيش كومار، <a href="https://doi.org/10.17179/excli2015-302" target="_blank" rel="noopener">EXCLI Journal, 2015</a> (CC BY 4.0). التسلسلات من <a href="https://www.uniprot.org/uniprotkb/P99999" target="_blank" rel="noopener">UniProt</a>.'>The algorithm is by Manish Kumar, <a href="https://doi.org/10.17179/excli2015-302" target="_blank" rel="noopener">EXCLI Journal, 2015</a> (CC BY 4.0). Sequences from <a href="https://www.uniprot.org/uniprotkb/P99999" target="_blank" rel="noopener">UniProt</a>.</p>
+      <p data-ar="صنعه عبداللطيف الخنبشي">Made by Abdullatif Al-Khanbashi</p>
+    </div>
+    <a class="gh" href="https://github.com/Abdullatif-kh/msa-evolution" target="_blank" rel="noopener" aria-label="MSA Evolution on GitHub" title="GitHub"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.580 0 0 3.580 0 8c0 3.540 2.290 6.530 5.470 7.590.4.070.55-.17.55-.38 0-.19-.01-.82-.01-1.490-2.010.37-2.530-.49-2.690-.94-.09-.23-.48-.94-.82-1.130-.28-.15-.68-.52-.01-.53.63-.01 1.080.58 1.230.82.72 1.210 1.870.87 2.330.66.07-.52.28-.87.51-1.070-1.780-.2-3.640-.89-3.640-3.950 0-.87.31-1.590.82-2.150-.08-.2-.36-1.020.08-2.120 0 0 .67-.21 2.200.82.64-.18 1.320-.27 2-.27s1.360.09 2 .27c1.530-1.040 2.200-.82 2.200-.82.44 1.100.16 1.920.08 2.120.51.56.82 1.270.82 2.150 0 3.070-1.870 3.750-3.650 3.950.29.25.54.73.54 1.480 0 1.070-.01 1.930-.01 2.200 0 .21.15.46.55.38A8.010 8.010 0 0 0 16 8c0-4.420-3.580-8-8-8Z"/></svg></a>
   </footer>
 </main>
+<script>
+  // The English is in the page itself, so it shows at once. For Arabic, swap it before the first drawing.
+  document.querySelectorAll("[data-ar]").forEach(function (e) {
+    e.dataset.en = e.innerHTML;
+    if (document.documentElement.lang === "ar") e.innerHTML = e.dataset.ar;
+  });
+</script>
 
 <div class="game" id="game" hidden>
   <div class="prog" id="prog"></div>
@@ -97,7 +127,7 @@
   </div>
 </div>
 
-<noscript><p style="padding:24px">This page needs JavaScript and WebGL.</p></noscript>
+<noscript><p style="padding:24px">The game needs JavaScript and WebGL.</p></noscript>
 <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Levels 5-9: mutation, the next generation (stacks), the whole loop, what it costs, and the lab.
 import * as ga from "./ga.js";
-import { Board, THREE, signed, sign, ease } from "./board3d.js";
+import { Board, THREE, signed, sign, ease, themed } from "./board3d.js";
 import { bi, t } from "./i18n.js";
 import { RunView } from "./run.js";
 import { IND, frameAll, fitPill, zone, distinctIndividuals, shuffle, EX } from "./kit.js";
@@ -8,10 +8,10 @@ import { IND, frameAll, fitPill, zone, distinctIndividuals, shuffle, EX } from "
 const portrait = (g) => g.stage.camera.aspect < 1.15;
 const CHILD = ["AGC-T", "AGR-T", "A-CRT"];
 const OPS = [
-  { k: "exchange", rows: ["AGC-T", "AGR-T", "ARC-T"], cells: [[2, 1], [2, 3]], name: ["Exchange", "التبادل"], how: ["swap two positions", "تبديل موضعين"] },
-  { k: "reverse", rows: ["A-CGT", "AGR-T", "A-CRT"], cells: [[0, 1], [0, 2], [0, 3]], name: ["Reverse", "العكس"], how: ["flip the letters between two positions", "عكس الحروف بين موضعين"] },
-  { k: "position", rows: ["AGC-T", "TGA-R", "A-CRT"], cells: [[1, 0], [1, 2], [1, 4]], name: ["Position", "الدوران"], how: ["rotate three positions", "تدوير ثلاثة مواضع"] },
-  { k: "inverse", rows: ["AGC-T", "AGR-T", "-ATRC"], cells: [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]], name: ["Inverse", "المقلوب"], how: ["split in two and flip each half", "تقسيم لنصفين وعكس كل نصف"] },
+  { k: "exchange", rows: ["AGC-T", "AGR-T", "ARC-T"], cells: [[2, 1], [2, 3]], name: ["Exchange", "التبادل"], how: ["swaps two places", "يبدّل موضعين"] },
+  { k: "reverse", rows: ["A-CGT", "AGR-T", "A-CRT"], cells: [[0, 1], [0, 2], [0, 3]], name: ["Reverse", "العكس"], how: ["flips the letters between two places", "يعكس الحروف بين موضعين"] },
+  { k: "position", rows: ["AGC-T", "TGA-R", "A-CRT"], cells: [[1, 0], [1, 2], [1, 4]], name: ["Position", "الدوران"], how: ["rotates three places", "يدوّر ثلاثة مواضع"] },
+  { k: "inverse", rows: ["AGC-T", "AGR-T", "-ATRC"], cells: [[2, 0], [2, 1], [2, 2], [2, 3], [2, 4]], name: ["Inverse", "المقلوب"], how: ["cuts the row in two and flips each half", "يقسم الصف نصفين ويعكس كل نصف"] },
 ];
 OPS.forEach((o) => (o.f = ga.fitness(o.rows)));
 const changed = (o) => (r, c) => (o.cells.some(([rr, cc]) => rr === r && cc === c) ? "pick" : null);
@@ -28,21 +28,21 @@ export const L5 = {
       const b = new Board(S, CHILD, { names: false });
       b.fp = fitPill(g, b, 13);
       frameAll(g, [b]);
-      g.hudSet([{ label: ["Random roll", "الرقم العشوائي"], value: "\u2013" }, { label: ["Mutation rate", "نسبة الطفرة"], value: "0.01", sm: true }]);
-      await g.say(["Rare random changes", "تغييرات عشوائية نادرة"], ["Crossover only reshuffles what the parents already have. To find something new, every child gets a small chance of <b>mutation</b>: roll a number, and mutate only if it is at most the <b>mutation rate, 0.01</b> (1%).", "التزاوج يعيد خلط ما عند الأبوين فقط. ولاكتشاف شيء جديد يحصل كل ابن على فرصة صغيرة من <b>الطفرة</b>: نسحب رقماً ونطفّر فقط إذا كان أقل من <b>نسبة الطفرة 0.01</b> أو يساويها (1%)."], { next: true });
+      g.hudSet([{ label: ["Random number", "الرقم العشوائي"], value: "\u2013" }, { label: ["Mutation rate", "نسبة الطفرة"], value: "0.01", sm: true }]);
+      await g.say(["A rare random change", "تغيير عشوائي نادر"], ["Crossover only mixes what is already there. A <b>mutation</b> adds something new, with a chance of <b>1%</b>.", "التزاوج يخلط الموجود فقط. <b>الطفرة</b> تضيف شيئاً جديداً، واحتمالها <b>1%</b>."], { next: true });
       g.hudValue(0, "0.05");
-      await g.say(["First child rolls 0.05", "الابن الأول يسحب 0.05"], ["0.05 is above 0.01, so nothing happens. Most children are not mutated at all.", "الرقم 0.05 أكبر من 0.01، فلا يحدث شيء. أغلب الأبناء لا يُطفَّرون أبداً."], { next: true });
+      await g.say(["The first child gets 0.05", "الابن الأول رقمه 0.05"], ["That is above 0.01, so nothing changes.", "أكبر من 0.01، فلا يتغيّر شيء."], { next: true });
       g.hudValue(0, "0.005", "pos");
-      await g.say(["Second child rolls 0.005", "الابن الثاني يسحب 0.005"], ["0.005 is below 0.01, so this child mutates. The algorithm picks a random sequence and changes it with one of four operators.", "الرقم 0.005 أقل من 0.01، فيُطفَّر هذا الابن. تختار الخوارزمية تسلسلاً عشوائياً وتغيّره بأحد أربعة عوامل."], { next: true });
+      await g.say(["The second child gets 0.005", "الابن الثاني رقمه 0.005"], ["That is below 0.01, so it mutates.", "أقل من 0.01، فتحدث الطفرة."], { next: true });
       const o = OPS[1];
       b.setStateRule(changed(o));
       b.setRows(o.rows);
       b.fp.show(o.f);
-      await g.say(["One operator: Reverse", "عامل واحد: العكس"], ["<b>Reverse</b> flips the letters between two positions. The highlighted tiles changed, and the fitness fell from 13 to <b class=\"pos\">5</b>. A single random change is often worse.", "<b>العكس</b> يقلب الحروف بين موضعين. المربعات المظللة تغيّرت وسقطت اللياقة من 13 إلى <b class=\"pos\">5</b>. التغيير العشوائي الواحد كثيراً ما يكون أسوأ."], { next: true });
+      await g.say(["One kind: Reverse", "نوع واحد: العكس"], ["It flipped the blue letters. The fitness fell from 13 to <b class=\"pos\">5</b>.", "قلب الحروف الزرقاء، فنزلت اللياقة من 13 إلى <b class=\"pos\">5</b>."], { next: true });
       b.setStateRule(null);
       b.setRows(CHILD);
       b.fp.show(13);
-      await g.say(["So the algorithm tries all four", "لذلك تجرّب الخوارزمية الأربعة"], ["It tries <b>Exchange, Reverse, Position and Inverse</b>, then keeps the best result, and only if it is not worse. Now you try them.", "تجرّب <b>التبادل والعكس والدوران والمقلوب</b> ثم تُبقي أفضل نتيجة، وبشرط ألا تكون أسوأ. الآن جرّبها أنت."], { next: true, last: true });
+      await g.say(["Try all four, keep the best", "جرّب الأربعة وأبقِ الأفضل"], ["The change stays only if the child is not worse.", "لا يبقى التغيير إلا إذا لم يصبح الابن أسوأ."], { next: true, last: true });
     });
 
     // ----- your turn -----
@@ -52,7 +52,7 @@ export const L5 = {
     const main = new Board(S, CHILD, { names: false });
     main.group.position.set(mainPos.x, mainPos.y, 0);
     main.fp = fitPill(g, main, 13);
-    const dropZone = zone(g, mainPos.x, mainPos.y, main.width + 1.4, main.height + 0.8, ["KEEP THE BEST HERE", "اترك الأفضل هنا"], true);
+    const dropZone = zone(g, mainPos.x, mainPos.y, main.width + 1.4, main.height + 0.8, ["Drop the best here", "اترك الأفضل هنا"], true);
     frameAll(g, [main, { x0: cand[0][0] - 3, x1: cand[3][0] + 3, y0: cand[3][1] - 2.4, y1: cand[0][1] + 2.4 }, dropZone.rect()]);
     const shown = [];
     let wrong = 0, over = false;
@@ -77,13 +77,13 @@ export const L5 = {
       S.tween(b.group, { x: cand[i][0], y: cand[i][1] }, 600, ease.inout).then(() => (b.fp.el.style.opacity = ""));
       shown[i] = b;
       g.el.ctl.querySelectorAll("[data-op]")[i].classList.add("done");
-      g.setText([`<b>${o.name[0]}</b> ${o.how[0]}: the fitness becomes <b class="${sign(o.f - 13)}">${signed(o.f)}</b>. Try the other operators too.`, `<b>${o.name[1]}</b> ${o.how[1]}: تصبح اللياقة <b class="${sign(o.f - 13)}">${signed(o.f)}</b>. جرّب بقية العوامل أيضاً.`]);
+      g.setText([`<b>${o.name[0]}</b> ${o.how[0]}. Fitness: <b class="${sign(o.f - 13)}">${signed(o.f)}</b>.`, `<b>${o.name[1]}</b> ${o.how[1]}. اللياقة: <b class="${sign(o.f - 13)}">${signed(o.f)}</b>.`]);
     };
     const home = (b) => S.tween(b.group, { x: b.home.x, y: b.home.y }, 350, ease.out);
     const drop = (b) => {
       if (over) return;
       if (!dropZone.has(b.group.position)) return home(b);
-      if (shown.filter(Boolean).length < 4) { g.bad(["Try all four operators before you decide: the algorithm does.", "جرّب العوامل الأربعة قبل أن تقرّر: هكذا تفعل الخوارزمية."]); return home(b); }
+      if (shown.filter(Boolean).length < 4) { g.bad(["Try all four first.", "جرّب الأربعة أولاً."]); return home(b); }
       if (b.op.f < bestF) {
         wrong++;
         g.bad([`That one scores ${signed(b.op.f)}; another scores ${signed(bestF)}. Keep the highest.`, `هذه تحصل على ${signed(b.op.f)} وأخرى تحصل على ${signed(bestF)}. أبقِ الأعلى.`]);
@@ -94,13 +94,13 @@ export const L5 = {
       main.setRows(b.op.rows);
       main.fp.show(b.op.f);
       shown.forEach((x) => { x.fp.remove(); if (x === b) S.remove(x.group); else S.tween(x.group, { s: 0.01 }, 350).then(() => S.remove(x.group)); });
-      g.win(g.rate(wrong, [0, 1], ["wrong picks", "اختيارات خاطئة"]), [`<b>${b.op.name[0]}</b> wins: the child goes from 13 to <b class="pos">${signed(b.op.f)}</b>. The mutated individual replaces the old one only because it is better.`, `فازت <b>${b.op.name[1]}</b>: ارتفع الابن من 13 إلى <b class="pos">${signed(b.op.f)}</b>. لا يحلّ الفرد الطافر محل القديم إلا لأنه أفضل.`]);
+      g.win(g.rate(wrong, [0, 1], ["mistakes", "أخطاء"]), [`<b>${b.op.name[0]}</b> wins: the child goes from 13 to <b class="pos">${signed(b.op.f)}</b>.`, `فازت <b>${b.op.name[1]}</b>: ارتفع الابن من 13 إلى <b class="pos">${signed(b.op.f)}</b>.`]);
     };
-    g.you(["Try the four operators, keep the best", "جرّب العوامل الأربعة وأبقِ الأفضل"], ["Press each operator to see what it does to this child. Then drag the best result onto the box.", "اضغط كل عامل لترى ما يفعله بهذا الابن. ثم اسحب أفضل نتيجة إلى الصندوق."]);
-    g.starRule([0, 1], ["wrong picks", "اختيارات خاطئة"]);
+    g.you(["Keep the best mutation", "أبقِ أفضل طفرة"], ["Press all four, then drag the best result into the box.", "اضغط الأربعة، ثم اسحب أفضل نتيجة إلى الصندوق."]);
+    g.starRule([0, 1], ["mistakes", "أخطاء"]);
     g.controls(OPS.map((o, i) => `<button class="chip" data-op="${i}">${bi(...o.name)}</button>`).join(""));
     g.el.ctl.onclick = (e) => { const c = e.target.closest("[data-op]"); if (c) tryOp(+c.dataset.op); };
-    g.hint(() => g.setText(["Press every operator, then drag the result with the highest number onto the dashed box. One of them beats the child's 13 by a lot.", "انظر إلى الأرقام فوق كل نتيجة. التي تتفوق أكثر على 13 هي التي تُبقيها."]));
+    g.hint(() => g.setText(["Press all four. The one with the highest number is the best.", "اضغط الأربعة. صاحب أعلى رقم هو الأفضل."]));
   },
 };
 
@@ -115,12 +115,13 @@ export const L6 = {
     const port = portrait(g);
     const sc = port ? 0.55 : 0.8;
     const bw = 5 * 1.08 * sc, bh = 3 * 1.08 * sc;
-    const colX = [-(bw + 2.3), 0, bw + 2.3];
-    const pitch = bh + 0.55;
-    const slotY = (n, i) => ((n - 1) / 2 - i) * pitch;
+    // on phones the score sits above its board, and the columns move closer
+    const gapX = port ? 0.75 : 2.3, colX = [-(bw + gapX), 0, bw + gapX];
+    const pitch = bh + (port ? 1.2 : 0.55), drop = port ? 0.28 : 0;
+    const slotY = (n, i) => ((n - 1) / 2 - i) * pitch - drop;
     const sidePill = (b, f) => {
       const a = new THREE.Object3D();
-      a.position.set(-b.width / 2 - 0.95, 0, 0);
+      if (port) a.position.set(0, b.height / 2 + 0.85, 0); else a.position.set(-b.width / 2 - 0.95, 0, 0);
       b.group.add(a);
       const l = S.label(a, `<bdi>${signed(f)}</bdi>`, `pill ${sign(f)}`);
       return l;
@@ -136,7 +137,7 @@ export const L6 = {
     const heads = (n) => {
       const top = ((n - 1) / 2 + 0.5) * pitch + 0.6;
       const mk = (x, label) => { const a = new THREE.Object3D(); a.position.set(x, top, 0); S.add(a); return S.label(a, bi(...label), "zone"); };
-      mk(colX[0], ["PARENTS", "الآباء"]); mk(colX[1], ["CHILDREN", "الأبناء"]); mk(colX[2], ["NEXT GENERATION", "الجيل التالي"]);
+      mk(colX[0], ["Parents", "الآباء"]); mk(colX[1], ["Children", "الأبناء"]); mk(colX[2], ["Next generation", "الجيل التالي"]);
       return top;
     };
     await g.watch(async () => {
@@ -145,13 +146,13 @@ export const L6 = {
       heads(3);
       const pb = par.map((p, i) => mkBoard(p.rows, colX[0], slotY(3, i), p.f, "p"));
       const cb = kids.map((p, i) => mkBoard(p.rows, colX[1], slotY(3, i), p.f, "c"));
-      const z = zone(g, colX[2], 0, bw + 1.2, 3 * pitch + 0.2, ["", ""]);
+      const z = zone(g, colX[2], 0, bw + (port ? 0.4 : 1.2), 3 * pitch + 0.2, ["", ""]);
       z.label.remove();
-      frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 1.9 : 1.7), x1: colX[2] + bw / 2 + (port ? 1.6 : 0.4), y0: -1.5 * pitch, y1: 1.5 * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
-      await g.say(["Two groups, two stacks", "مجموعتان، رصّتان"], ["After mating there are <b>parents</b> (the old population) and <b>children</b> (their offspring, some mutated). The algorithm sorts each group into a stack with the highest fitness first.", "بعد التزاوج لدينا <b>الآباء</b> (المجتمع القديم) و<b>الأبناء</b> (نسلهم، وبعضهم طافر). ترتّب الخوارزمية كل مجموعة في رصّة تبدأ بأعلى لياقة."], { next: true });
+      frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : 1.7), x1: colX[2] + bw / 2 + 0.4, y0: -1.5 * pitch, y1: 1.5 * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
+      await g.say(["Parents and children", "الآباء والأبناء"], ["Now there are two groups. Both want a place in the next generation.", "عندنا الآن مجموعتان، وكلتاهما تريد مكاناً في الجيل التالي."], { next: true });
       const order = [1, 2, 0];
       await Promise.all([...pb.map((b, i) => S.tween(b.group, { y: slotY(3, order.indexOf(i)) }, 700, ease.inout)), S.tween(cb[1].group, { y: slotY(3, 0) }, 700, ease.inout), S.tween(cb[0].group, { y: slotY(3, 1) }, 700, ease.inout)]);
-      await g.say(["Sorted: best on top", "مرتّبة: الأفضل في الأعلى"], ["Parents are now 13, 7, \u22121 and children 15, 7. Only the top of each stack survives.", "أصبح الآباء 13 ثم 7 ثم \u22121 والأبناء 15 ثم 7. الأعلى في كل رصّة فقط ينجو."], { next: true });
+      await g.say(["Sort them, best on top", "رتّبهم والأفضل في الأعلى"], ["Parents: 13, 7, \u22121. Children: 15, 7.", "الآباء: 13 ثم 7 ثم \u22121. الأبناء: 15 ثم 7."], { next: true });
       const ny = [slotY(3, 0), slotY(3, 1), slotY(3, 2)];
       await Promise.all([
         S.tween(pb[1].group, { x: colX[2], y: ny[0] }, 800, ease.inout),
@@ -159,7 +160,7 @@ export const L6 = {
         S.tween(cb[1].group, { x: colX[2], y: ny[2] }, 800, ease.inout),
       ]);
       pb[0].setStateRule(() => "dim"); cb[0].setStateRule(() => "dim");
-      await g.say(["Keep 60% parents and 40% children", "نُبقي 60% آباء و40% أبناء"], ["The next generation takes the best 60% of the parents (2 of 3) and the best 40% of the children (1 of 2). The rest are dropped, and the population stays the same size.", "يأخذ الجيل التالي أفضل 60% من الآباء (2 من 3) وأفضل 40% من الأبناء (1 من 2). الباقي يُستبعد ويبقى حجم المجتمع ثابتاً."], { next: true, last: true });
+      await g.say(["60% parents, 40% children", "60% آباء و40% أبناء"], ["Here that is 2 parents and 1 child. The others leave.", "أي أبوان وابن واحد هنا. والباقي يخرج."], { next: true, last: true });
     });
 
     // ----- your turn -----
@@ -169,7 +170,7 @@ export const L6 = {
     const bestP = par.slice().sort((a, b) => b.f - a.f).slice(0, 2).map((x) => x.f);
     const bestK = kid.slice().sort((a, b) => b.f - a.f).slice(0, 2).map((x) => x.f);
     heads(N);
-    const zn = zone(g, colX[2], 0, bw + 1.2, N * pitch + 0.2, ["", ""]);
+    const zn = zone(g, colX[2], 0, bw + (port ? 0.4 : 1.2), N * pitch + 0.2, ["", ""]);
     zn.label.remove();
     const shP = shuffle(par, 4), shK = shuffle(kid, 9);
     const inZ = [];
@@ -194,7 +195,7 @@ export const L6 = {
     };
     shP.forEach((p, i) => mk(p, 0, i, "p"));
     shK.forEach((p, i) => mk(p, 1, i, "c"));
-    frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 1.9 : 1.7), x1: colX[2] + bw / 2 + (port ? 1.6 : 0.4), y0: -(N / 2) * pitch, y1: (N / 2) * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
+    frameAll(g, [{ x0: colX[0] - bw / 2 - (port ? 0.1 : 1.7), x1: colX[2] + bw / 2 + 0.4, y0: -(N / 2) * pitch, y1: (N / 2) * pitch + 1.1 }], 0.1, { padTop: 0.05, padBottom: 0.03 });
     const slotOf = (k) => ({ x: colX[2], y: slotY(N, k) });
     const home = (b) => S.tween(b.group, { x: b.home.x, y: b.home.y }, 350, ease.out);
     const put = (b) => {
@@ -212,10 +213,10 @@ export const L6 = {
       const ok = JSON.stringify(p) === JSON.stringify(bestP) && JSON.stringify(k) === JSON.stringify(bestK);
       if (ok) {
         over = true;
-        g.win(g.rate(wrong, [0, 1], ["wrong picks", "اختيارات خاطئة"]), ["The next generation: the best 2 parents and the best 2 children. The best score can never drop from one generation to the next, because the best parent always survives.", "الجيل التالي: أفضل أبوين وأفضل ابنين. لا تنخفض أفضل لياقة أبداً من جيل إلى آخر، لأن أفضل أب ينجو دائماً."]);
+        g.win(g.rate(wrong, [0, 1], ["mistakes", "أخطاء"]), ["The best parent always stays, so the best score never drops.", "أفضل أب يبقى دائماً، لذلك لا تنزل أفضل درجة أبداً."]);
       } else {
         wrong++;
-        const rule = (p.length !== 2 || k.length !== 2) ? ["You need <b>2 parents and 2 children</b> (60% and 40% of 4).", "تحتاج <b>أبوين وابنين</b> (60% و40% من 4)."] : ["Right counts, but a better one was left behind. Compare the scores in each stack.", "العدد صحيح لكن بقي من هو أفضل. قارن الدرجات في كل رصّة."];
+        const rule = (p.length !== 2 || k.length !== 2) ? ["You need <b>2 parents and 2 children</b>.", "تحتاج <b>أبوين وابنين</b>."] : ["A better one was left out. Compare the scores.", "بقي من هو أفضل. قارن الدرجات."];
         g.bad(rule);
         const gone = inZ.splice(0, inZ.length);
         gone.forEach(home);
@@ -229,11 +230,11 @@ export const L6 = {
         col_b.forEach((b, i) => { b.home.set(colX[col], slotY(N, i), 0); home(b); });
       }
     };
-    g.you(["Build the next generation", "ابنِ الجيل التالي"], ["Drag boards into the NEXT GENERATION stack: the best <b>2 parents</b> (60% of 4) and the best <b>2 children</b> (40% of 4). Sorting the stacks first makes it easy.", "اسحب اللوحات إلى رصّة الجيل التالي: أفضل <b>أبوين</b> (60% من 4) وأفضل <b>ابنين</b> (40% من 4). ترتيب الرصّتين أولاً يجعل الأمر سهلاً."]);
-    g.starRule([0, 1], ["wrong picks", "اختيارات خاطئة"]);
-    g.controls(`<button class="chip" data-sort>${bi("Sort the stacks", "رتّب الرصّتين")}</button>`);
+    g.you(["Build the next generation", "ابنِ الجيل التالي"], ["Drag in the best <b>2 parents</b> and the best <b>2 children</b>.", "اسحب أفضل <b>أبوين</b> وأفضل <b>ابنين</b>."]);
+    g.starRule([0, 1], ["mistakes", "أخطاء"]);
+    g.controls(`<button class="chip" data-sort>${bi("Sort", "رتّب")}</button>`);
     g.el.ctl.onclick = (e) => { if (e.target.closest("[data-sort]")) sortStacks(); };
-    g.hint(() => { g.setText(["Sort the stacks, then take the top 2 parents and the top 2 children.", "رتّب الرصّتين ثم خذ أعلى أبوين وأعلى ابنين."]); sortStacks(); });
+    g.hint(() => { g.setText(["Take the top 2 from each group.", "خذ أعلى اثنين من كل مجموعة."]); sortStacks(); });
   },
 };
 
@@ -248,18 +249,18 @@ export const L7 = {
     const S = g.stage;
     await g.watch(async () => {
       const rv = new RunView(g, { seqs: SEQ7, seed: 5 });
-      await g.say(["Everything you did is one generation", "كل ما فعلته هو جيل واحد"], ["Score, choose parents, cross over, mutate, keep the best: that is one <b>generation</b>. The wall shows a real run on four proteins. Each bar is one alignment (taller is fitter) and each row is a generation. Drag the scene to look around it.", "التقييم واختيار الآباء والتزاوج والطفرة وإبقاء الأفضل: هذا <b>جيل</b> واحد. يعرض الجدار تشغيلاً حقيقياً على أربعة بروتينات. كل عمود ترتيب واحد (الأعلى أفضل) وكل صف جيل. اسحب المشهد لتدور حوله."], { next: true });
+      await g.say(["All of that is one generation", "كل ما سبق جيل واحد"], ["This is a real run on four proteins. Each row is a generation. Bars further right have a higher fitness.", "هذا تشغيل حقيقي على أربعة بروتينات. كل صف جيل، والأعمدة الأبعد يميناً لياقتها أعلى."], { next: true });
       for (let i = 0; i < 6; i++) { rv.step(); await g.sleep(550); }
-      await g.say(["The population climbs", "المجتمع يصعد"], ["Green marks the best individual of each generation. The best fitness is now <b class=\"pos\">" + signed(rv.best) + "</b>, up from the random start. The loop keeps the good and discards the weak.", "الأخضر يمثل أفضل فرد في كل جيل. أفضل لياقة الآن <b class=\"pos\">" + signed(rv.best) + "</b> بعد أن بدأنا من العشوائية. تُبقي الحلقة الجيد وتستبعد الضعيف."], { next: true });
+      await g.say(["The scores climb", "الدرجات ترتفع"], ["Green is the best of each generation. The best fitness is now <b class=\"pos\">" + signed(rv.best) + "</b>.", "الأخضر أفضل ترتيب في كل جيل. أفضل لياقة الآن <b class=\"pos\">" + signed(rv.best) + "</b>."], { next: true });
       for (let i = 0; i < 8; i++) { rv.step(); await g.sleep(350); }
-      await g.say(["Progress slows down", "التقدم يبطؤ"], ["Early generations improve fast, then the best score stops moving. A common rule is to <b>stop when the best fitness has not improved for 5 generations</b>. Next, you decide when.", "الأجيال الأولى تتحسن بسرعة ثم تتوقف أفضل لياقة عن الحركة. قاعدة شائعة: <b>توقف عندما لا تتحسن أفضل لياقة خلال 5 أجيال</b>. والآن أنت من يقرر متى."], { next: true, last: true });
+      await g.say(["Then it slows down", "ثم يبطؤ التحسّن"], ["A common rule: stop after <b>5 generations</b> without a better score.", "قاعدة شائعة: توقف بعد <b>5 أجيال</b> بلا تحسّن."], { next: true, last: true });
       rv.destroy();
     });
 
     // ----- your turn -----
-    const rv = new RunView(g, { seqs: SEQ7, seed: 6, extra: [{ label: ["Generations without gain", "أجيال بلا تحسن"], value: "0", sm: true }] });
+    const rv = new RunView(g, { seqs: SEQ7, seed: 6, extra: [{ label: ["No gain for", "بلا تحسّن"], value: "0", sm: true }] });
     let wrong = 0, over = false;
-    g.you(["Stop when it stops improving", "أوقفها عندما تتوقف عن التحسن"], ["The run starts now. Press <b>Stop</b> once the best fitness has not improved for 5 generations in a row. Too early and it will tell you.", "يبدأ التشغيل الآن. اضغط <b>إيقاف</b> عندما لا تتحسن أفضل لياقة خلال 5 أجيال متتالية. إذا كان مبكراً سيخبرك."]);
+    g.you(["Stop at the right time", "أوقفها في الوقت المناسب"], ["Press <b>Stop</b> after 5 generations without a better score.", "اضغط <b>إيقاف</b> بعد 5 أجيال بلا تحسّن."]);
     g.starRule([8, 14], ["stuck generations", "أجيال ثابتة"]);
     const since = () => g.hudValue(2, String(rv.stagnant), rv.stagnant >= 5 ? "pos sm" : "sm");
     const stop = () => {
@@ -267,19 +268,19 @@ export const L7 = {
       rv.pause();
       if (rv.stagnant >= 5) {
         over = true;
-        g.win(g.rate(rv.stagnant, [8, 14], ["stuck generations", "أجيال ثابتة"]), [`Stopped at generation ${rv.gen}: the best fitness (<b class="pos">${signed(rv.best)}</b>) had not moved for ${rv.stagnant} generations. Stopping saves time, because every extra generation costs the same work.`, `توقفت عند الجيل ${rv.gen}: أفضل لياقة (<b class="pos">${signed(rv.best)}</b>) لم تتحرك منذ ${rv.stagnant} أجيال. الإيقاف يوفر الوقت لأن كل جيل إضافي يكلّف العمل نفسه.`]);
+        g.win(g.rate(rv.stagnant, [8, 14], ["stuck generations", "أجيال ثابتة"]), [`Stopped at generation ${rv.gen}: the best fitness (<b class="pos">${signed(rv.best)}</b>) had not moved for ${rv.stagnant} generations.`, `توقفت عند الجيل ${rv.gen}: أفضل لياقة (<b class="pos">${signed(rv.best)}</b>) لم تتحرك منذ ${rv.stagnant} أجيال.`]);
       } else {
         wrong++;
-        g.bad([`Too early: the best fitness improved only ${rv.stagnant} generation${rv.stagnant === 1 ? "" : "s"} ago. Watch until 5 pass without a gain.`, `مبكر جداً: تحسنت أفضل لياقة قبل ${rv.stagnant} جيل فقط. انتظر حتى تمر 5 أجيال دون تحسن.`]);
+        g.bad([`Too early: the best fitness improved only ${rv.stagnant} generation${rv.stagnant === 1 ? "" : "s"} ago. Wait for 5.`, `مبكر جداً: تحسنت أفضل لياقة قبل ${rv.stagnant} جيل فقط. انتظر حتى تصبح 5.`]);
         setTimeout(() => !over && go(), 1300);
       }
     };
     const go = () => rv.play(3, (r) => {
       since();
-      if (rv.gen >= rv.p.generations && !over) { over = true; g.win(1, ["The run hit its limit of 50 generations before you stopped it. A real stopping rule saves time, so try again and stop sooner.", "وصل التشغيل إلى حده 50 جيلاً قبل أن توقفه. قاعدة الإيقاف توفر الوقت، فأعد المحاولة وأوقفه أبكر."]); }
+      if (rv.gen >= rv.p.generations && !over) { over = true; g.win(1, ["It reached the limit of 50 generations. Try to stop it sooner.", "وصل إلى الحد، 50 جيلاً. حاول أن توقفه أبكر."]); }
     });
     g.actions([{ label: ["Stop", "إيقاف"], kind: "primary", fn: stop }]);
-    g.hint(() => g.setText(["Watch <b>Generations without gain</b> in the corner. It counts up while the best score is stuck. Press Stop once it shows 5 or more.", "راقب <b>أجيال بلا تحسن</b> في الزاوية. يعدّ أثناء ثبات أفضل درجة. اضغط إيقاف عندما يصل إلى 5 أو أكثر."]), { delay: 10000 });
+    g.hint(() => g.setText(["Watch the <b>No gain for</b> number in the corner. Stop at 5.", "راقب رقم <b>بلا تحسّن</b> في الزاوية. أوقفها عند 5."]), { delay: 10000 });
     go();
   },
 };
@@ -303,9 +304,9 @@ export const L8 = {
     const scene = () => {
     const grp = new THREE.Group();
     S.add(grp);
-    const mat = new THREE.MeshStandardMaterial({ color: 0x52a8ff, transparent: true, opacity: 0.42, roughness: 0.4 });
-    const edge = new THREE.LineBasicMaterial({ color: 0x9fd0ff });
-    const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xf2a93b, roughness: 0.5 }));
+    const mat = themed(new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.42, roughness: 0.4 }), "blue");
+    const edge = themed(new THREE.LineBasicMaterial(), "edge");
+    const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), themed(new THREE.MeshStandardMaterial({ roughness: 0.5 }), "amber"));
     grp.add(cube);
     let slabs = null;
     const unitBox = new THREE.BoxGeometry(1, 1, 1);
@@ -332,7 +333,7 @@ export const L8 = {
       cube.position.set(w / 2 + cs / 2 + 1.2, cs / 2, 0);
       const xr = w / 2 + (st.hybrid ? cs * 2 + 1.2 : 0) + 0.8;
       const top = Math.max(h, st.hybrid ? cs : 0, depth * 0.45) + 1;
-      S.frame({ x0: -w / 2 - 0.8 - depth * 0.25 - (S.camera.aspect < 1.15 ? 0 : (w + xr) * 0.2), x1: xr + depth * 0.25, y0: -0.2, y1: top }, { padTop: 0.12, padBottom: 0.02 });
+      S.frame({ x0: -w / 2 - 0.8 - depth * 0.25 - (S.camera.aspect < 1.15 ? 0 : (w + xr) * 0.2), x1: xr + depth * 0.25, y0: -0.2, y1: top }, { padTop: 0.12, padBottom: 0.2 });
       S.yawT = -0.55 / Math.max(1, (xr + w / 2) / 6); S.pitchT = 0.28; S.userMoved = true;
       g.hudValue(0, fmtN(total()));
       g.hudValue(1, fmtN(perGen()));
@@ -352,11 +353,11 @@ export const L8 = {
 
     await g.watch(async () => {
       scene();
-      await g.say(["One generation, as a block", "جيل واحد على شكل كتلة"], ["To score one alignment, compare every pair of sequences in every column: about <b>N\u00B2 \u00D7 L</b> steps (N sequences, L columns). Scoring the whole population of P individuals costs <b>P \u00D7 N\u00B2 \u00D7 L</b>. The block's volume is that work.", "لتقييم محاذاة واحدة نقارن كل زوج من التسلسلات في كل عمود: نحو <b>N\u00B2 \u00D7 L</b> خطوة (N تسلسلاً وL عموداً). وتقييم مجتمع من P فرد يكلّف <b>P \u00D7 N\u00B2 \u00D7 L</b>. وحجم الكتلة هو هذا العمل."], { next: true });
+      await g.say(["The work of one generation", "عمل جيل واحد"], ["The block shows the work: <b>P \u00D7 N\u00B2 \u00D7 L</b>. That is P alignments of N proteins, L columns long.", "حجم الكتلة هو العمل: <b>P \u00D7 N\u00B2 \u00D7 L</b>، أي P ترتيباً من N بروتيناً طول كل منها L."], { next: true });
       st.G = 35; draw();
-      await g.say(["Then repeat it G times", "ثم نكرره G مرة"], ["The loop repeats the block once per generation, so the total is <b>G \u00D7 P \u00D7 N\u00B2 \u00D7 L</b>. If the algorithm finds its best alignment right away, G is 1 (best case). If it never stops improving, G is the 50-generation limit (worst case). In the middle we assume about <b>35</b> (average case).", "تكرر الحلقة الكتلة مرة لكل جيل، فيصبح المجموع <b>G \u00D7 P \u00D7 N\u00B2 \u00D7 L</b>. إذا وجدت الخوارزمية أفضل محاذاة فوراً فG تساوي 1 (أفضل حالة). وإذا لم تتوقف عن التحسن فG تساوي حد الأجيال 50 (أسوأ حالة). وفي الوسط نفترض نحو <b>35</b> (الحالة المتوسطة)."], { next: true });
+      await g.say(["Repeat it G times", "كرّره G مرة"], ["Best case: 1 generation. Worst case: 50. We assume about <b>35</b> on average.", "أفضل حالة جيل واحد، وأسوأ حالة 50. ونفترض نحو <b>35</b> في المتوسط."], { next: true });
       st.hybrid = true; draw();
-      await g.say(["A head start: the hybrid", "بداية متقدمة: الهجين"], ["Seed 20% of the population with a quick progressive alignment and the loop needs fewer generations (we assume <b>11</b>). But the head start has its own cost, the orange cube: <b>N\u00B2L\u00B2 + N\u00B3 + NL\u00B2</b>. It pays off while the cube is smaller than the layers you save.", "ازرع 20% من المجتمع بمحاذاة تدريجية سريعة فتحتاج الحلقة أجيالاً أقل (نفترض <b>11</b>). لكن للبداية المتقدمة كلفتها، المكعب البرتقالي: <b>N\u00B2L\u00B2 + N\u00B3 + NL\u00B2</b>. وتنفع طالما كان المكعب أصغر من الطبقات التي وفّرتها."], { next: true, last: true });
+      await g.say(["A head start", "بداية متقدمة"], ["A quick first alignment cuts it to about <b>11</b> generations (our assumption). The orange cube is what that costs.", "ترتيب أولي سريع يقلّلها إلى نحو <b>11</b> جيلاً (افتراضنا). والمكعب البرتقالي هو ثمنه."], { next: true, last: true });
     });
 
     // ----- your turn -----
@@ -369,14 +370,14 @@ export const L8 = {
       g.goalValue(r);
       if (r >= 1 && !won) {
         won = true;
-        g.win(g.rate(moves, [14, 40], ["slider moves", "حركات منزلق"]), [`With N=${st.N}, L=${st.L}, P=${st.P} the hybrid start costs ${fmtN(HYB * perGen() + startup())} against ${fmtN(AVG * perGen())} for the plain run. When sequences are long and the population small, the startup cost (growing with L\u00B2) beats the generations you save (growing with L).`, `مع N=${st.N} وL=${st.L} وP=${st.P} تكلّف البداية الهجينة ${fmtN(HYB * perGen() + startup())} مقابل ${fmtN(AVG * perGen())} للتشغيل العادي. عندما تكون التسلسلات طويلة والمجتمع صغيراً، تتغلب كلفة التجهيز (تنمو مع L\u00B2) على الأجيال التي وفّرتها (تنمو مع L).`]);
+        g.win(g.rate(moves, [14, 40], ["slider moves", "حركات منزلق"]), [`With N=${st.N}, L=${st.L}, P=${st.P} the head start costs ${fmtN(HYB * perGen() + startup())} against ${fmtN(AVG * perGen())} for the plain run. Long proteins make the head start expensive.`, `مع N=${st.N} وL=${st.L} وP=${st.P} تكلّف البداية المتقدمة ${fmtN(HYB * perGen() + startup())} مقابل ${fmtN(AVG * perGen())} للتشغيل العادي. البروتينات الطويلة تجعل البداية المتقدمة مكلفة.`]);
       }
     };
     let won = false, moves = 0;
     const slide = (k, label, min, max, step) => `<label class="slide"><span>${bi(...label)} <bdi data-v="${k}">${st[k]}</bdi></span><input type="range" min="${min}" max="${max}" step="${step}" value="${st[k]}" data-k="${k}" /></label>`;
-    g.you(["Find where the head start stops paying off", "اعثر على النقطة التي لا تنفع عندها البداية المتقدمة"], ["Move the sliders. The goal is a case where the hybrid (11 generations + the orange cube) costs <b>more</b> than the plain average run (35 generations). Which settings make the cube grow fastest?", "حرّك المنزلقات. الهدف حالة تكلّف فيها البداية الهجينة (11 جيلاً + المكعب البرتقالي) <b>أكثر</b> من التشغيل العادي المتوسط (35 جيلاً). أي إعدادات تجعل المكعب ينمو أسرع؟"]);
+    g.you(["Make the head start a bad deal", "اجعل البداية المتقدمة خاسرة"], ["Move the sliders until the head start costs <b>more</b> than the plain run.", "حرّك المنزلقات حتى تكلّف البداية المتقدمة <b>أكثر</b> من التشغيل العادي."]);
     g.starRule([14, 40], ["slider moves", "حركات منزلق"]);
-    g.goal(["Hybrid cost \u00F7 plain cost", "كلفة الهجين \u00F7 كلفة العادي"], ratio(), 1, (v) => v.toFixed(2));
+    g.goal(["Head start \u00F7 plain run", "المتقدمة \u00F7 العادي"], ratio(), 1, (v) => v.toFixed(2));
     g.controls(slide("N", ["Sequences N", "التسلسلات N"], 2, 12, 1) + slide("L", ["Length L", "الطول L"], 10, 600, 10) + slide("P", ["Population P", "المجتمع P"], 10, 200, 10));
     g.el.ctl.oninput = (e) => {
       const k = e.target.dataset.k;
@@ -387,7 +388,7 @@ export const L8 = {
       setHud();
     };
     setHud();
-    g.hint(() => g.setText(["The saving grows with L, the startup cost with L\u00B2. Make the sequences long and the population small.", "الوفر ينمو مع L وكلفة التجهيز مع L\u00B2. اجعل التسلسلات طويلة والمجتمع صغيراً."]));
+    g.hint(() => g.setText(["Make the proteins long and the population small.", "اجعل البروتينات طويلة والمجتمع صغيراً."]));
   },
 };
 
@@ -407,11 +408,11 @@ export const L9 = {
     let rv = null, speed = 4;
     const start = () => { rv && rv.destroy(); g.stage.reset(); rv = new RunView(g, { seqs: cfg.seqs, seed: cfg.seed, params: cfg.params, hybrid: cfg.hybrid }); };
     start();
-    g.you(["Lab: your own sequences", "المختبر: تسلسلاتك أنت"], [`You earned <b>${g.totalStars()}</b> of ${(g.levels.length - 1) * 3} stars. Run the real algorithm on anything you like: change the sequences, the population, the rates, and try the hybrid start. Drag the scene to look around.`, `جمعت <b>${g.totalStars()}</b> من ${(g.levels.length - 1) * 3} نجمة. شغّل الخوارزمية الحقيقية على ما تشاء: غيّر التسلسلات والمجتمع والنسب وجرّب البداية الهجينة. اسحب المشهد لتدور حوله.`]);
+    g.you(["Your lab", "مختبرك"], [`You earned <b>${g.totalStars()}</b> of ${(g.levels.length - 1) * 3} stars. Open the settings and type your own proteins.`, `جمعت <b>${g.totalStars()}</b> من ${(g.levels.length - 1) * 3} نجمة. افتح الإعدادات واكتب بروتيناتك.`]);
     const slide = (k, label, min, max, step) => `<label class="slide"><span>${bi(...label)} <bdi data-v="${k}">${cfg.params[k]}</bdi></span><input type="range" min="${min}" max="${max}" step="${step}" value="${cfg.params[k]}" data-p="${k}" /></label>`;
     g.controls(
-      `<button class="chip" data-a="run">${bi("Run", "شغّل")}</button><button class="chip" data-a="step">${bi("One generation", "جيل واحد")}</button><button class="chip" data-a="reset">${bi("Reset", "إعادة")}</button><button class="chip" data-a="hybrid">${bi("Hybrid start", "بداية هجينة")}</button><button class="chip" data-a="compare">${bi("Compare starts", "قارن البدايتين")}</button><button class="chip" data-a="set">${bi("Settings", "الإعدادات")}</button>` +
-        `<div data-panel hidden style="width:100%;display:grid;gap:10px;margin-top:4px"><textarea rows="5" data-seqs spellcheck="false" aria-label="Sequences">${cfg.seqs.join("\n")}</textarea><div class="ctl" style="margin:0">${PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${bi(...p.name)}</button>`).join("")}</div><div class="ctl" style="margin:0">${slide("population", ["Population", "المجتمع"], 20, 200, 10)}${slide("generations", ["Generations", "الأجيال"], 10, 100, 5)}${slide("crossover", ["Crossover rate", "نسبة التزاوج"], 0, 1, 0.05)}${slide("mutation", ["Mutation rate", "نسبة الطفرة"], 0, 0.3, 0.01)}</div><p class="fine">${bi("One sequence per line, 2 to 6 sequences of 3 to 40 amino-acid letters (A R N D C Q E G H I L K M F P S T W Y V).", "تسلسل في كل سطر، من 2 إلى 6 تسلسلات وطول كل منها من 3 إلى 40 حرفاً أمينياً (A R N D C Q E G H I L K M F P S T W Y V).")}</p></div>`,
+      `<button class="chip" data-a="run">${bi("Run", "شغّل")}</button><button class="chip" data-a="step">${bi("One generation", "جيل واحد")}</button><button class="chip" data-a="reset">${bi("Reset", "إعادة")}</button><button class="chip" data-a="hybrid">${bi("Head start", "بداية متقدمة")}</button><button class="chip" data-a="compare">${bi("Compare", "قارن")}</button><button class="chip" data-a="set">${bi("Settings", "الإعدادات")}</button>` +
+        `<div data-panel hidden style="width:100%;display:grid;gap:10px;margin-top:4px"><textarea rows="5" data-seqs spellcheck="false" aria-label="Sequences">${cfg.seqs.join("\n")}</textarea><div class="ctl" style="margin:0">${PRESETS.map((p, i) => `<button class="chip" data-pre="${i}">${bi(...p.name)}</button>`).join("")}</div><div class="ctl" style="margin:0">${slide("population", ["Population", "المجتمع"], 20, 200, 10)}${slide("generations", ["Generations", "الأجيال"], 10, 100, 5)}${slide("crossover", ["Crossover rate", "نسبة التزاوج"], 0, 1, 0.05)}${slide("mutation", ["Mutation rate", "نسبة الطفرة"], 0, 0.3, 0.01)}</div><p class="fine">${bi("One protein per line. 2 to 6 proteins, 3 to 40 letters each.", "بروتين في كل سطر. من 2 إلى 6 بروتينات، طول كل منها 3 إلى 40 حرفاً.")}</p></div>`,
     );
     const ctl = g.el.ctl;
     const parse = () => {
@@ -438,7 +439,7 @@ export const L9 = {
         const s = parse(); if (!s) return;
         cfg.seqs = s;
         const plain = head([]), hyb = head(Array(Math.round(cfg.params.population * 0.2)).fill(ga.progressiveSeed(s)));
-        g.setText([`Same sequences, same seed. <b>Random start</b>: best ${signed(plain.best)}, reached at generation <b>${plain.at}</b>. <b>Hybrid start</b>: best ${signed(hyb.best)}, reached at generation <b>${hyb.at}</b>.`, `التسلسلات نفسها والبذرة نفسها. <b>البداية العشوائية</b>: أفضل لياقة ${signed(plain.best)} عند الجيل <b>${plain.at}</b>. <b>البداية الهجينة</b>: أفضل لياقة ${signed(hyb.best)} عند الجيل <b>${hyb.at}</b>.`]);
+        g.setText([`<b>Random start</b>: ${signed(plain.best)} at generation <b>${plain.at}</b>. <b>Head start</b>: ${signed(hyb.best)} at generation <b>${hyb.at}</b>.`, `<b>البداية العشوائية</b>: ${signed(plain.best)} عند الجيل <b>${plain.at}</b>. <b>البداية المتقدمة</b>: ${signed(hyb.best)} عند الجيل <b>${hyb.at}</b>.`]);
       }
     };
     ctl.oninput = (e) => {

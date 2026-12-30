@@ -2,6 +2,7 @@
 // A level is an async function that drives this object: say() something, let you press Next, then hand the
 // 3D board over to you with a goal. There is no navigation bar; the game itself is the way forward.
 import { Stage, preloadTiles } from "./board3d.js";
+import { toggleTheme } from "./theme.js";
 import { state, t, applyLang, setLang, onLang, bi } from "./i18n.js";
 
 const CANCEL = Symbol("cancel");
@@ -97,12 +98,13 @@ export class Game {
       return b;
     };
     this.langBtn = mk("lang", "", () => setLang(state.lang === "ar" ? "en" : "ar"), "Language");
-    mk("", "\u21BA", () => this.stage.resetView(), "Reset view");
+    mk("", document.querySelector("[data-theme-btn]").innerHTML, toggleTheme, "Day or night");
+    mk("view", "\u21BA", () => this.stage.resetView(), "Reset view");
     // restart the whole game: two taps, so the stars are never erased by accident
     this.restartBtn = mk("wide", "", () => {
       if (!this._rs) {
         this._rs = setTimeout(() => { this._rs = 0; this.paintRestart(); }, 3500);
-        this.restartBtn.textContent = state.lang === "ar" ? "اضغط مرة أخرى للتأكيد" : "Tap again to confirm";
+        this.restartBtn.textContent = state.lang === "ar" ? "اضغط للتأكيد" : "Tap to confirm";
         return;
       }
       clearTimeout(this._rs); this._rs = 0;
@@ -111,12 +113,13 @@ export class Game {
     }, "Restart the game");
     this.paintRestart();
     mk("", "\u2715", () => this.close(), "Close");
-    this.langBtn.textContent = state.lang === "ar" ? "EN" : "\u0639";
+    this.langBtn.textContent = state.lang === "ar" ? "English" : "العربية";
   }
-  paintRestart() { this.restartBtn.textContent = state.lang === "ar" ? "ابدأ اللعبة من جديد" : "Restart game"; }
+  paintRestart() { this.restartBtn.textContent = state.lang === "ar" ? "من البداية" : "Restart"; }
   relang() {
     this.paintRestart();
-    this.langBtn.textContent = state.lang === "ar" ? "EN" : "\u0639";
+    this.langBtn.textContent = state.lang === "ar" ? "English" : "العربية";
+    if (this.root.hidden) return;
     this.render();
     this.drawProg();
     if (this.root.classList.contains("won") && this._winArgs) { this.why = this._whyKeep; this.win(...this._winArgs); }
@@ -137,7 +140,7 @@ export class Game {
   render() {
     const d = this.d, e = this.el;
     e.dock.className = "dock " + (d.cls || "");
-    e.mode.innerHTML = `<b class="${d.mode === "you" ? "you" : ""}">${d.mode === "you" ? t("Your turn", "دورك") : d.mode === "done" ? t("Done", "تم") : t("Watch", "شاهد")}</b><span>${this.i + 1} / ${this.levels.length} \u00B7 ${t(...this.levels[this.i].name)}</span>`;
+    e.mode.innerHTML = `<b class="${d.mode === "you" ? "you" : ""}">${d.mode === "you" ? t("Your turn", "دورك") : d.mode === "done" ? t("Done", "تم") : t("Watch", "شاهد")}</b><span>${t(...this.levels[this.i].name)}</span><bdi>${this.i + 1}/${this.levels.length}</bdi>`;
     e.title.textContent = t(...d.title);
     e.text.innerHTML = t(...d.text);
     if (d.goal) {
@@ -175,8 +178,8 @@ export class Game {
     this.set({ mode: o.mode || "watch", title, text, cls: o.cls || "" });
     if (!o.next) return;
     await new Promise((res, rej) => {
-      const acts = [{ label: o.last ? ["Start my turn", "ابدأ دورك"] : ["Next", "التالي"], kind: "primary next", fn: () => res() }];
-      if (o.skip !== false && !o.last) acts.unshift({ label: ["Skip to my turn", "تخطَّ إلى دورك"], kind: "ghost", fn: () => rej(SKIP) });
+      const acts = [{ label: o.last ? ["My turn", "دوري"] : ["Next", "التالي"], kind: "primary next", fn: () => res() }];
+      if (o.skip !== false && !o.last) acts.unshift({ label: ["Skip", "تخطَّ"], kind: "ghost", fn: () => rej(SKIP) });
       this.set({ actions: acts });
       this.nextResolve = res;
       const key = (e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight" || e.key === "ArrowLeft" && state.lang === "ar") { e.preventDefault(); res(); } };
@@ -210,7 +213,7 @@ export class Game {
       if (this.el.ctl.querySelector(".hint")) return;
       const b = document.createElement("button");
       b.className = "chip hint";
-      b.innerHTML = `<span aria-hidden="true">\u{1F4A1}</span> ${bi("Hint", "تلميح")}`;
+      b.innerHTML = `${bi("Hint", "تلميح")}`;
       let used = false;
       b.onclick = () => { if (!used) { used = true; this.hints++; } fn(); };
       this.el.ctl.appendChild(b);
@@ -222,13 +225,13 @@ export class Game {
   // It is shown while you play and explained again on the finish card.
   starText(n, th, unit, high) {
     const u = th === 1 ? unit[0].replace(/s\b/, "") : unit[0];
-    const en = high ? `${unit[0]} ${th} or more` : th === 0 ? `no ${unit[0]}` : `${th} ${u} or fewer`;
-    const ar = high ? `${unit[1]} ${th} أو أكثر` : th === 0 ? `بدون ${unit[1]}` : `${th} ${unit[1]} أو أقل`;
+    const en = high ? `${unit[0]} ${th} or more` : th === 0 ? `no ${unit[0]}` : th === 1 ? `1 ${u}` : `${th} ${u} or fewer`;
+    const ar = high ? `${unit[1]} ${th} أو أكثر` : th === 0 ? `بدون ${unit[1]}` : th === 1 && unit[0] === "mistakes" ? "خطأ واحد" : `${th} ${unit[1]} أو أقل`;
     return [en, ar];
   }
   starRule([t3, t2], unit, { high = false } = {}) {
     this.rating = { th: [t3, t2], unit, high };
-    this.set({ rule: [{ n: 3, text: this.starText(3, t3, unit, high) }, { n: 2, text: this.starText(2, t2, unit, high) }, { n: 1, text: ["Anything else, you still pass", "أي نتيجة أخرى تنجحك أيضاً"] }] });
+    this.set({ rule: [{ n: 3, text: this.starText(3, t3, unit, high) }, { n: 2, text: this.starText(2, t2, unit, high) }, { n: 1, text: ["any result", "أي نتيجة"] }] });
   }
   // stars for a measured value, plus the sentence that explains them on the finish card
   rate(v, [t3, t2], unit, { high = false } = {}) {
@@ -237,8 +240,8 @@ export class Game {
     const val = high ? [`${unit[0]} ${v}`, `${unit[1]} ${v}`] : v === 0 ? [`no ${unit[0]}`, `بدون ${unit[1]}`] : [`${v} ${v === 1 ? unit[0].replace(/s\b/, "") : unit[0]}`, `${v} ${unit[1]}`];
     const need = this.starText(0, n === 1 ? t2 : t3, unit, high);
     this.why = n === 3
-      ? [`You got <b>3 stars</b>: ${val[0]}.`, `حصلت على <b>3 نجوم</b>: ${val[1]}.`]
-      : [`You got <b>${n} star${n > 1 ? "s" : ""}</b>: ${val[0]}. For ${n === 1 ? "2" : "3"} stars you need ${need[0]}.`, `حصلت على <b>${n === 1 ? "نجمة" : "نجمتين"}</b>: ${val[1]}. للحصول على ${n === 1 ? "نجمتين" : "3 نجوم"} تحتاج ${need[1]}.`];
+      ? [`${val[0]}.`, `${val[1]}.`]
+      : [`${val[0]}. For ${n === 1 ? "2" : "3"} stars: ${need[0]}.`, `${val[1]}. من أجل ${n === 1 ? "نجمتين" : "3 نجوم"}: ${need[1]}.`];
     return n;
   }
   // The finish: stars, a green dock, and the way on.

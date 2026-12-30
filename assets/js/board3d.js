@@ -2,46 +2,51 @@
 // and an interactive Board (letter tiles you can drag, tap, score and carry around).
 import * as THREE from "../vendor/three.module.min.js";
 import * as ga from "./ga.js";
+import { isDark } from "./theme.js";
 export { THREE };
 
-export const C = { bg: "#000", base: "#111", ring: "#2e2e2e", strong: "#454545", fg: "#ededed", blue: "#52a8ff", green: "#62c073", amber: "#f2a93b", red: "#ff6166" };
+// ---------- colours for day and night ----------
+const PALETTE = {
+  light: { blue: "#2f78dd", green: "#37a566", amber: "#eaa22f", red: "#e2625c", slab: "#c3d2b6", zone: "#94a988", edge: "#1f62c4", low: "#dbe5d0", high: "#7f9a78", old: "#37a566" },
+  dark: { blue: "#74aef7", green: "#63c98a", amber: "#f3bd5b", red: "#f28880", slab: "#0c1a13", zone: "#5f8170", edge: "#bcd8ff", low: "#2a4437", high: "#8fb3a0", old: "#4fae76" },
+};
+export let C = PALETTE.light;
+export const themeName = () => (isDark() ? "dark" : "light");
+// a material that follows the theme: its colour is looked up again whenever the theme changes
+export const themed = (mat, key) => { mat.userData.c = key; mat.color.set(C[key]); return mat; };
+
 export const signed = (n) => (n > 0 ? "+" + n : n < 0 ? "\u2212" + Math.abs(n) : "0");
 export const sign = (n) => (n > 0 ? "pos" : n < 0 ? "neg" : "");
 
-// ---------- tile textures: drawn once, up front ----------
+// ---------- tile textures: drawn once for each letter, state and theme ----------
 const TEX = new Map();
-const STATES = {
-  base: { fill: "#111111", ring: C.ring, ink: C.fg },
-  hit: { fill: "#10241a", ring: C.green, ink: "#fff" },
-  bad: { fill: "#2a1214", ring: C.red, ink: "#fff" },
-  pick: { fill: "#0f2133", ring: C.blue, ink: "#fff" },
-  dim: { fill: "#0a0a0a", ring: "#1f1f1f", ink: "#7d7d7d" },
-  gap: { fill: "#070707", ring: "#1f1f1f", ink: C.amber },
-  gaphot: { fill: "#241a0a", ring: C.amber, ink: C.amber },
+const FACES = {
+  light: {
+    base: { fill: "#ffffff", ink: "#16291f" }, hit: { fill: "#bfe8cc", ink: "#125a31" }, bad: { fill: "#f9cfcb", ink: "#8f1f25" },
+    pick: { fill: "#2f78dd", ink: "#ffffff" }, dim: { fill: "#e6eedc", ink: "#6d7f70" }, gap: { ring: "#a9bb9c", ink: "#995a00" }, gaphot: { fill: "#fbe3b4", ring: "#c47a0c", ink: "#7c4900" },
+  },
+  dark: {
+    base: { fill: "#2b483b", ink: "#edf5e8" }, hit: { fill: "#4fb377", ink: "#0c1f14" }, bad: { fill: "#8d3f3c", ink: "#ffe9e6" },
+    pick: { fill: "#74aef7", ink: "#0d1f33" }, dim: { fill: "#1a3127", ink: "#88a093" }, gap: { ring: "#4f6f60", ink: "#f5bf66" }, gaphot: { fill: "#5a4519", ring: "#f3bd5b", ink: "#ffdf9f" },
+  },
 };
 function drawTile(ch, st) {
-  const S = 128, s = STATES[st];
+  const S = 128, s = FACES[themeName()][st], m = 5;
   const cv = document.createElement("canvas");
   cv.width = cv.height = S;
   const g = cv.getContext("2d");
-  const r = 24, m = 5;
   g.beginPath();
-  g.roundRect(m, m, S - 2 * m, S - 2 * m, r);
-  g.fillStyle = s.fill;
-  g.fill();
-  g.lineWidth = st === "base" || st === "gap" || st === "dim" ? 3 : 5;
-  g.strokeStyle = s.ring;
-  if (st === "gap") g.setLineDash([10, 9]);
-  g.stroke();
-  g.setLineDash([]);
+  g.roundRect(m, m, S - 2 * m, S - 2 * m, 28);
+  if (s.fill) { g.fillStyle = s.fill; g.fill(); }
+  if (s.ring) { g.lineWidth = 5; g.strokeStyle = s.ring; g.setLineDash([12, 10]); g.stroke(); }
   g.fillStyle = s.ink;
   g.textAlign = "center";
-  g.textBaseline = "middle";
-  if (ch === "-") {
-    g.fillRect(S / 2 - 16, S / 2 - 3, 32, 6);
-  } else {
-    g.font = '500 68px "Geist Mono", ui-monospace, monospace';
-    g.fillText(ch, S / 2, S / 2 + 4);
+  g.textBaseline = "alphabetic";
+  if (ch === "-") g.fillRect(S / 2 - 16, S / 2 - 4, 32, 8);
+  else {
+    g.font = '700 84px "Zain", sans-serif';
+    const b = g.measureText(ch);
+    g.fillText(ch, S / 2, S / 2 + (b.actualBoundingBoxAscent - b.actualBoundingBoxDescent) / 2);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -49,22 +54,35 @@ function drawTile(ch, st) {
   return tex;
 }
 export async function preloadTiles() {
-  try { await document.fonts.load('500 68px "Geist Mono"'); } catch {}
-  for (const ch of ga.AMINO + "-") for (const st of Object.keys(STATES)) TEX.set(ch + st, drawTile(ch, st));
+  try { await document.fonts.load('700 84px "Zain"', "A"); } catch {}
 }
-const tex = (ch, st) => TEX.get(ch + st) || TEX.get("-" + st);
+const tex = (ch, st) => {
+  const k = themeName() + ch + st;
+  if (!TEX.has(k)) TEX.set(k, drawTile(ch, st));
+  return TEX.get(k);
+};
 
-const SLAB = new THREE.BoxGeometry(0.9, 0.9, 0.2);
 const FACE = new THREE.PlaneGeometry(0.96, 0.96);
-const SLAB_MAT = new THREE.MeshStandardMaterial({ color: 0x161616, roughness: 0.7, metalness: 0.1 });
+// the body has the same rounded outline as the face drawn above
+const SLAB = (() => {
+  const h = 0.442, r = 0.21, s = new THREE.Shape();
+  s.moveTo(-h + r, -h);
+  s.lineTo(h - r, -h); s.absarc(h - r, -h + r, r, -Math.PI / 2, 0);
+  s.lineTo(h, h - r); s.absarc(h - r, h - r, r, 0, Math.PI / 2);
+  s.lineTo(-h + r, h); s.absarc(-h + r, h - r, r, Math.PI / 2, Math.PI);
+  s.lineTo(-h, -h + r); s.absarc(-h + r, -h + r, r, Math.PI, Math.PI * 1.5);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: false, curveSegments: 6 }).translate(0, 0, -0.1);
+})();
+const SLAB_MAT = themed(new THREE.MeshStandardMaterial({ roughness: 0.8, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 }), "slab");
 
-// One tile: a dark slab with a flat, crisp face on top.
+// One tile: a slab with a flat, crisp face on top.
 export function makeTile(ch, st) {
   const g = new THREE.Group();
   const slab = new THREE.Mesh(SLAB, SLAB_MAT);
   const face = new THREE.Mesh(FACE, new THREE.MeshBasicMaterial({ map: tex(ch, st), transparent: true }));
-  face.position.z = 0.101;
+  face.position.z = 0.115;
   g.add(slab, face);
+  slab.visible = ch !== "-";
   g.userData = { ch, st, face, slab };
   return g;
 }
@@ -121,8 +139,21 @@ export class Stage {
     this.ndc = new THREE.Vector2();
     this.tmp = new THREE.Vector3();
     new ResizeObserver(() => this.resize()).observe(canvas.parentElement);
+    addEventListener("themechange", () => this.repaint());
+    this.repaint();
     this.bind();
     this.resize();
+  }
+  // day or night: look every colour up again
+  repaint() {
+    C = PALETTE[themeName()];
+    SLAB_MAT.color.set(C.slab);
+    this.scene.traverse((o) => {
+      const u = o.userData;
+      if (u.face && u.st) { u.face.material.map = tex(u.ch, u.st); u.face.material.needsUpdate = true; }
+      if (o.material && o.material.userData.c) o.material.color.set(C[o.material.userData.c]);
+    });
+    this.onTheme && this.onTheme();
   }
   resize() {
     const p = this.canvas.parentElement, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
@@ -138,9 +169,9 @@ export class Stage {
     this.fo = { padTop: o.padTop, padBottom: o.padBottom };
     let padTop = o.padTop ?? (this.w < 760 ? 0.2 : 0.16);
     const padBot = o.padBottom ?? 0.08;
-    // on phones the HUD sits over the top of the stage: keep the scene clear of it
-    const hud = this.w < 760 && this.canvas.parentElement.querySelector(".hud");
-    if (hud && hud.offsetHeight > 0 && this.h > hud.offsetHeight + 120) padTop = Math.max(padTop, this.h / (this.h - hud.offsetHeight - 14) - 1);
+    // the buttons, and on phones the numbers too, sit over the top of the stage: keep the scene clear of them
+    const hud = this.canvas.parentElement.querySelector(".hud"), top = this.w < 760 && hud ? hud.offsetTop + hud.offsetHeight + 10 : 66;
+    if (top && this.h > top + 120) padTop = Math.max(padTop, this.h / (this.h - top) - 1);
     const bw = (b.x1 - b.x0) * 1.06 + 0.3, bh0 = b.y1 - b.y0;
     const bh = bh0 * (1 + padTop + padBot) + 0.3;
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
@@ -153,7 +184,7 @@ export class Stage {
   remove(o) { this.scene.remove(o); this.hits = this.hits.filter((h) => !isIn(h, o)); }
   reset() {
     for (const c of [...this.scene.children]) if (!c.isLight) this.scene.remove(c);
-    this.tweens.length = 0; this.hits = []; this.frameFns = [];
+    this.tweens.length = 0; this.hits = []; this.frameFns = []; this.onTheme = null;
     this.clearLabels();
     this.resetView();
   }
@@ -472,7 +503,7 @@ export class Board {
   }
   rect() {
     const p = this.group.position, s = this.group.scale.x;
-    return { x0: p.x - (this.width * s) / 2, x1: p.x + (this.width * s) / 2, y0: p.y - (this.height * s) / 2, y1: p.y + (this.height * s) / 2 };
+    return { x0: p.x - (this.width * s) / 2 - (this.opt.names === false ? 0 : 1.3 * s), x1: p.x + (this.width * s) / 2, y0: p.y - (this.height * s) / 2, y1: p.y + (this.height * s) / 2 };
   }
   setLabelsVisible(on) { [...this.colLabels, ...this.nameLabels].forEach((l) => (l.el.style.display = on ? "" : "none")); }
   async moveTo(x, y, ms = 500) { await Promise.all([this.stage.tween(this.group, { x, y }, ms, ease.inout)]); this.home.set(x, y, 0); }

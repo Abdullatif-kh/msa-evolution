@@ -1,7 +1,7 @@
 // A live run of the real algorithm: a 3D wall of every individual in every generation, the best alignment so far
 // as a board, and a small chart. Used by the "evolve it" level and by the lab.
 import * as ga from "./ga.js";
-import { Board, THREE, signed } from "./board3d.js";
+import { THREE, signed, C } from "./board3d.js";
 import { bi } from "./i18n.js";
 
 const BINS = 32;
@@ -43,6 +43,7 @@ export class RunView {
     this.mount();
     this.draw();
     this.frame();
+    this.S.onTheme = () => { this.draw(); this.chart(); };
   }
   sortedF(pop) { return pop.map((p) => p.f).sort((a, b) => b - a); }
   frame() {
@@ -75,7 +76,7 @@ export class RunView {
     let lo = Infinity, hi = -Infinity;
     for (const row of this.sorted) { lo = Math.min(lo, row[N - 1]); hi = Math.max(hi, row[0]); }
     const span = hi - lo || 1;
-    const m = new THREE.Matrix4(), c = new THREE.Color(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const m = new THREE.Matrix4(), c = new THREE.Color(), high = new THREE.Color(C.high), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     const dx = 20 / B, dz = 0.22;
     let n = 0;
     for (let g = 0; g <= G; g++) {
@@ -87,9 +88,9 @@ export class RunView {
         const h = 0.08 + (counts[k] / N) * 7;
         m.compose(p.set((k - (B - 1) / 2) * dx, h / 2, -g * dz), q, sc.set(dx * 0.84, h, dz * 0.8));
         this.mesh.setMatrixAt(n, m);
-        if (g === G) c.set(0x52a8ff);
-        else if (k === bestBin) c.set(0x3f8a50);
-        else c.setScalar(0.1 + 0.5 * (counts[k] / N));
+        if (g === G) c.set(C.blue);
+        else if (k === bestBin) c.set(C.old);
+        else c.set(C.low).lerp(high, Math.min(1, (counts[k] / N) * 3));
         this.mesh.setColorAt(n, c);
         n++;
       }
@@ -117,8 +118,8 @@ export class RunView {
     for (const s of h) { lo = Math.min(lo, s.mean); hi = Math.max(hi, s.best); }
     const sp = hi - lo || 1;
     const px = (i) => 8 + (i / G) * (W - 16), py = (v) => H - 10 - ((v - lo) / sp) * (H - 22);
-    for (const [key, col] of [["mean", "#52a8ff"], ["best", "#62c073"]]) {
-      x.strokeStyle = col; x.lineWidth = 2; x.beginPath();
+    for (const [key, col] of [["mean", C.blue], ["best", C.green]]) {
+      x.strokeStyle = col; x.lineWidth = 3; x.lineJoin = "round"; x.beginPath();
       h.forEach((s, i) => (i ? x.lineTo(px(i), py(s[key])) : x.moveTo(px(i), py(s[key]))));
       x.stroke();
     }
